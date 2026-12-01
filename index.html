@@ -1971,7 +1971,7 @@ void main() {
   let cx = cv.getContext('2d'), OX = 0, OY = 0, filmMode = false, rec = null, curSub = null;
   const DEMO = {
     en: 'This is a demonstration\nFour voices made of tubes\nNo samples only air\nNow listen to it turn',
-    no: 'Dette er en demonstrasjon\nFire stemmer laget av rør\nIngen opptak bare luft\nHør hvordan det snur',
+    no: 'Nå er julen her, med sitt lune vær\nOg jeg skal drikke masse\nMed pils i sekken min, blir denne julen fin\nSkal helle øl i glasset',   // standardteksten
   };
   const PCOL = ['#ff7ab8', '#ffc857', '#4fd8ff', '#86ff6a'];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3446,7 +3446,7 @@ void main() {
   });
   showTab(store.get('fane') || 'tekst', false, true);
 
-  $('lyrics').value = store.get('tekst') || DEMO.en;
+  $('lyrics').value = store.get('tekst') || DEMO.no;
   score = preview() || SCORE.build(DEMO.en);
   setBtn(); bpmShow(); openLink();
 
