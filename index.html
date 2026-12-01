@@ -40,8 +40,10 @@
   .subs.hot b { color: var(--hot); font-weight: 600; text-shadow: 0 0 18px var(--hot); animation: pop .22s ease-out; }
   @keyframes pop { from { transform: scale(1.5); } to { transform: scale(1); } }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  /* avspilleren følger med: den ligger nederst i vinduet til du har rullet ned til den, og øverst når du har rullet forbi */
-  .transport { position: sticky; top: 0; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-block: 10px; margin-block: -6px; }
+  /* avspilleren følger med: den ligger øverst i vinduet når du har rullet forbi den. Med mus ligger den også nederst i vinduet til du
+     har rullet ned til den; på telefon og nettbrett gjør den ikke det, for der ble den hengende midt i bildet, oppå scenen (iPhone) */
+  .transport { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-block: 10px; margin-block: -6px; }
+  @media (hover: hover) and (pointer: fine) { .transport { bottom: 0; } }
   .transport::before { content: ""; position: absolute; inset: 0 -100vw; z-index: -1; background: var(--bg); border-block: 1px solid var(--line); }
   .status { margin: 0; flex: 1 1 200px; min-width: 0; font-size: 12px; color: var(--dim); }
   .bigplay { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 10px; width: max-content; max-width: calc(100% - 32px); padding: 22px 34px; font-size: 14px; letter-spacing: .26em; color: var(--phos); background: rgb(2 5 10 / .88); border-color: var(--phos); box-shadow: 0 0 44px rgb(134 255 106 / .28); }
@@ -1611,9 +1613,11 @@ const HEADS3D = (() => {
   const NOSE = [[90, 0], [100, -1.5], [108, 3], [118, 9.5], [125, 14.5], [128, 16], [131, 9.5], [133.5, 2.5], [136, 1.5], [139, 3], [142.5, 2.6], [144.5, .5], [147, 2.6], [151, 4.5], [155, 3.5], [160, 1], [165, .5], [172, 3.5], [179, 6], [185, 4], [190, 1], [196, 0]];
   const SIG = [[92, 10], [100, 7], [112, 7.5], [122, 10], [128, 13], [132, 13], [136, 15], [140, 21], [150, 22], [160, 22], [175, 21], [190, 22]];
   const LAT = [[0, 6], [.08, 8], [.35, 9], [.6, 13.5], [.8, 14], [.93, 11], [1, 9]];
-  // Figuren: blond, bustete parykk, store solbriller med blå glass, mørkt skjegg og fotballdrakt (én drakt per stemme)
+  // Figuren: blond, bustete parykk, store solbriller med blå glass og fotballdrakt (én drakt per stemme)
   const NB = 72, HEND = [[0, 85], [.5, 87], [1.2, 99], [1.75, 127], [2.4, 146], [3.15, 152]], HR = 18;   // hvor langt ned håret rekker, etter vinkel fra ansiktets midtlinje
-  const BEARD = [.5, .3, .17], LIPC = [1, .42, .62], GOLD = [1, .78, .3];
+  // SKJEGG = 1 gir det mørke skjegget tilbake (bart, hake, kjeve og kinn). Uten det er nedre del av ansiktet bare det gjennomsiktige
+  // nettet, så røret, tungen, tennene og strupen synes.
+  const SKJEGG = 0, BEARD = [.5, .3, .17], LIPC = [1, .42, .62], GOLD = [1, .78, .3];
   const JERSEY = [[[.5, .26, .86], [.95, .95, 1]], [[1, .8, .1], [.16, .16, .2]], [[.1, .66, .36], [1, .8, .2]], [[1, .72, .12], [.55, .1, .2]]];
   const PURPLE = [.45, .25, .8];
   // ølglasset (radius etter høyde) og «SLU» på brystet som vannrette løp i et 5×7-rutenett per bokstav: [rad, første kolonne, antall]
@@ -1746,7 +1750,7 @@ void main() {
       for (let j = 0; j < NR; j++) for (let k = 0; k < CW; k++) {
         const r = (j * CW + k) * 3, x = REST[r], y = REST[r + 1], z0 = REST[r + 2], az = Math.abs(z0), lipw = x > 140 ? Math.exp(-(((y - MY) / 5.5) ** 2)) * sstep(23, 13, az) : 0;
         // skjegget: bart, hake og kjeve, opp langs kinnet til kinnskjegget ved øret
-        const yTop = az < 22 ? 131 : 137 - (az - 22) * .8, bw = sstep(yTop - 3, yTop + 3, y) * (1 - sstep(194, 208, y)) * sstep(84, 96, x) * (1 - lipw), jw = sstep(255, 261, y);
+        const yTop = az < 22 ? 131 : 137 - (az - 22) * .8, bw = SKJEGG * sstep(yTop - 3, yTop + 3, y) * (1 - sstep(194, 208, y)) * sstep(84, 96, x) * (1 - lipw), jw = sstep(255, 261, y);
         attr(at(sk, j, k), jw > 0 ? jerseyCol(hi, x, y, z0) : bw > lipw ? BEARD : LIPC, k / 2, (j > SLIT ? j - 1 : j) / 2, jw > 0 ? jw : bw > lipw ? bw * 2 : lipw * .8);
       }
       const one = [1, 1, 1];
@@ -2379,6 +2383,7 @@ void main() {
   }
   function drawTL(t) {
     if (!tlCache) paintTL();
+    if (!tlCache.width || !tlCache.height) return;   // siden har ingen bredde ennå (lastet i en skjult fane eller ramme); størrelsesendringen tegner på nytt
     const w = tl.clientWidth;
     tx.clearRect(0, 0, w, TLH); tx.drawImage(tlCache, 0, 0, w, TLH);
     if (!score) return;
