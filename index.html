@@ -1634,7 +1634,7 @@ const HEADS3D = (() => {
   const NB = 72, HEND = [[0, 85], [.5, 87], [1.2, 99], [1.75, 127], [2.4, 146], [3.15, 152]], HR = 18;   // hvor langt ned håret rekker, etter vinkel fra ansiktets midtlinje
   // SKJEGG = 1 gir det mørke skjegget tilbake (bart, hake, kjeve og kinn). Uten det er nedre del av ansiktet bare det gjennomsiktige
   // nettet, så røret, tungen, tennene og strupen synes.
-  const SKJEGG = 0, BEARD = [.5, .3, .17], LIPC = [1, .42, .62], GOLD = [1, .78, .3];
+  const SKJEGG = 0, BEARD = [.5, .3, .17], LIPC = [1, .42, .62], FLUSH = [1, .2, .18], GOLD = [1, .78, .3];
   const JERSEY = [[[.5, .26, .86], [.95, .95, 1]], [[1, .8, .1], [.16, .16, .2]], [[.1, .66, .36], [1, .8, .2]], [[1, .72, .12], [.55, .1, .2]]];
   const PURPLE = [.45, .25, .8];
   // ølglasset (radius etter høyde) og «SLU» på brystet som vannrette løp i et 5×7-rutenett per bokstav: [rad, første kolonne, antall]
@@ -1769,7 +1769,9 @@ void main() {
         const r = (j * CW + k) * 3, x = REST[r], y = REST[r + 1], z0 = REST[r + 2], az = Math.abs(z0), lipw = x > 140 ? Math.exp(-(((y - MY) / 5.5) ** 2)) * sstep(23, 13, az) : 0;
         // skjegget: bart, hake og kjeve, opp langs kinnet til kinnskjegget ved øret
         const yTop = az < 22 ? 131 : 137 - (az - 22) * .8, bw = SKJEGG * sstep(yTop - 3, yTop + 3, y) * (1 - sstep(194, 208, y)) * sstep(84, 96, x) * (1 - lipw), jw = sstep(255, 261, y);
-        attr(at(sk, j, k), jw > 0 ? jerseyCol(hi, x, y, z0) : bw > lipw ? BEARD : LIPC, k / 2, (j > SLIT ? j - 1 : j) / 2, jw > 0 ? jw : bw > lipw ? bw * 2 : lipw * .8);
+        // litt for mye gløgg: rød nesetipp og et svakt rødskjær på kinnene
+        const fl = sstep(128, 146, x) * Math.max(.95 * Math.exp(-(((y - 126) / 7.5) ** 2) - (z0 / 9.5) ** 2), .3 * Math.exp(-(((y - 125) / 10) ** 2) - ((az - 36) / 11) ** 2)), red = fl > lipw * .8;
+        attr(at(sk, j, k), jw > 0 ? jerseyCol(hi, x, y, z0) : bw > lipw ? BEARD : red ? FLUSH : LIPC, k / 2, (j > SLIT ? j - 1 : j) / 2, jw > 0 ? jw : bw > lipw ? bw * 2 : red ? fl : lipw * .8);
       }
       const one = [1, 1, 1];
       [1, -1].forEach((sd, i) => {
@@ -1839,6 +1841,10 @@ void main() {
         const ax = lensX(47) - 97, az2 = 11, al = Math.hypot(ax, az2);
         ring(ar, 0, lensX(47), 90.5, sd * 47.5, [0, 1, 0], [az2 / al, 0, sd * ax / al], 1.1, GOLD); ring(ar, 1, 97, 100, sd * 58.5, [0, 1, 0], [az2 / al, 0, sd * ax / al], 1.1, GOLD);
       });
+      // brillene og lua har havnet litt på skrå, ulikt for hver figur: delene vris om aksen som peker fremover, og brillene har sklidd litt ned
+      const askew = (names, ang, py, dy) => { const c = Math.cos(ang), sn = Math.sin(ang); for (const nm of names) { const p = parts[nm]; for (let i = 0; i < p.rows * p.cols; i++) { const o = (p.base + i) * F, y = A[o + 1] - py, z = A[o + 2], ny = A[o + 4], nz = A[o + 5]; A[o + 1] = py + y * c - z * sn + dy; A[o + 2] = y * sn + z * c; A[o + 4] = ny * c - nz * sn; A[o + 5] = ny * sn + nz * c; } } };
+      askew(['bar', 'brg', 'lens0', 'lens1', 'rim0', 'rim1', 'arm0', 'arm1'], [.075, -.1, .055, -.12][hi % 4], 96, [1.5, 2.5, 1, 3][hi % 4]);
+      askew(['hat', 'brim', 'pom'], [.17, -.13, .21, -.1][hi % 4], 3, 0);
       // patronbeltet: en skrå løkke rundt overkroppen (der kroppen skjærer et skråstilt plan), med én patron per punkt
       const bp = [], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
       const zs = hi === 3 ? -1 : 1, LEATHER = [.45, .28, .13];
@@ -1946,10 +1952,10 @@ void main() {
         for (let k = 0; k <= NS; k++) { const o = at(na, j, k); put(o, bx - ty * CS[k] * rn, by + tx * CS[k] * rn, SN[k] * 6.5, -ty * CS[k], tx * CS[k], SN[k] * .65); A[o + 11] = .05 + .95 * vo; }
       }
       // ølet skvulper: overflaten vipper rolig, og mer når det synges; skummet følger med oppå
-      const br = parts.beer, rAt = y => cr(PINT, y) - 1.3, amp2 = 1.6 + 2.6 * Math.min(1, s.amp), sa = Math.sin(now * 2.3 + h.hi * 1.7) * amp2, sb = Math.sin(now * 1.7 + 1 + h.hi) * amp2;
+      const br = parts.beer, rAt = y => cr(PINT, y) - 1.3, amp2 = 2.3 + 3 * Math.min(1, s.amp), by = BEERY + [6, 20, 2, 28][h.hi % 4], sa = Math.sin(now * 2.3 + h.hi * 1.7) * amp2, sb = Math.sin(now * 1.7 + 1 + h.hi) * amp2;
       for (let k = 0; k < 13; k++) {
         const c = Math.cos(k / 12 * TAU), sn = Math.sin(k / 12 * TAU), sl = c * sa + sn * sb;
-        [[300.5, 0], [300.5, 1], [270, 1], [BEERY + sl, 1], [BEERY + sl, 1], [BEERY - 9 + sl * .6, 1], [BEERY - 11, 0]].forEach(([y, on], j) => { const r = on ? rAt(y) : 0; put(at(br, j, k), h.GX + c * r, y, h.GZ + sn * r, j === 0 ? 0 : j === 6 ? 0 : c, j === 0 ? 1 : j === 6 ? -1 : j === 5 ? -.6 : 0, j === 0 || j === 6 ? 0 : sn); });
+        [[300.5, 0], [300.5, 1], [270, 1], [by + sl, 1], [by + sl, 1], [by - 9 + sl * .6, 1], [by - 11, 0]].forEach(([y, on], j) => { const r = on ? rAt(y) : 0; put(at(br, j, k), h.GX + c * r, y, h.GZ + sn * r, j === 0 ? 0 : j === 6 ? 0 : c, j === 0 ? 1 : j === 6 ? -1 : j === 5 ? -.6 : 0, j === 0 || j === 6 ? 0 : sn); });
       }
       const gt = parts.glot, fl = s.amp * (.6 + .4 * Math.sin(now * 61 + h.A.length)), gr = 1.8 + 2.8 * fl;
       for (let j = 0; j < 6; j++) for (let k = 0; k < 9; k++) { const th = Math.PI * j / 5, ph = TAU * k / 8, lx = Math.sin(th) * Math.cos(ph), ly = -Math.cos(th), lz = Math.sin(th) * Math.sin(ph), o = at(gt, j, k); put(o, P.x[0] + 3 + lx * gr, P.y[0] + ly * gr, lz * gr, lx, ly, lz); A[o + 11] = .2 + .8 * fl; }
@@ -2136,12 +2142,14 @@ void main() {
   const S = (style, w, f) => { cx.beginPath(); f(); cx.strokeStyle = style; cx.lineWidth = w; cx.stroke(); };
   const poly = (X, Y, a, b) => { cx.moveTo(X[a], Y[a]); for (let i = a + 1; i <= b; i++) cx.lineTo(X[i], Y[i]); };
 
+  // litt for mye gløgg: figuren svaier sakte, og hodet synker rolig fremover før det hentes inn igjen (ulik takt for hver)
+  const tipsy = (v, now) => { const p = (now * .085 + v * .31) % 1, d = p < .78 ? p / .78 : 1 - (p - .78) / .22; return .026 * Math.sin(now * .52 + v * 2.1) + .014 * Math.sin(now * .33 + v * 1.3) + .034 * d * d * (3 - 2 * d); };
   function drawHead(v, ox, oy, sc, mirror, hue, now, heat, pulse) {
     const s = vis[v], P = s.P, n = VO[v].n, g = s.g, d = s.diam, ix = s.ix, iy = s.iy, K = 7;
     for (let i = 0; i <= n; i++) { const w = Math.min(d[Math.min(i, n - 1)], 2.3) * K; ix[i] = P.x[i] + P.nx[i] * w; iy[i] = P.y[i] + P.ny[i] * w; }
     const Lx = ix[n], Ly = iy[n], Ux = P.x[n], Uy = P.y[n], line = col(hue, 100, 66, 1), faint = a => col(hue, 90, 62, a);
     // hodet puster, lener seg inn i tonen og nikker på stortromma; s.yaw dreier hele modellen om loddrett akse
-    const rot = reduced ? 0 : .007 * Math.sin(now * .9 + v * 1.7) + .018 * s.amp + .055 * heat * pulse;
+    const rot = reduced ? 0 : .007 * Math.sin(now * .9 + v * 1.7) + .018 * s.amp + .055 * heat * pulse + tipsy(v, now);
     const cy = Math.cos(s.yaw), sy = Math.sin(s.yaw), XC = 92, TILT = .2;
     const PX = (x, z) => XC + (x - XC) * cy - z * sy, PZ = (x, z) => (x - XC) * sy + z * cy;
     cx.save();
@@ -2320,10 +2328,10 @@ void main() {
         yw += (1.5 - yw) * face * face * (3 - 2 * face);
       }
       s.yaw += (yw - s.yaw) * Math.min(1, dt * 5);
-      const hx = x + (pw - 240 * sc) / 2, hy = y + ph - 26 - hS - MH * sc, flip = v === 3;
+      const hx = x + (pw - 240 * sc) / 2 + (reduced ? 0 : 3.5 * sc * Math.sin(now * .41 + v * 1.9)), hy = y + ph - 26 - hS - MH * sc, flip = v === 3;
       if (g3) {
         // hodet puster, lener seg inn i tonen og nikker på stortromma
-        const rot = reduced ? 0 : .007 * Math.sin(now * .9 + v * 1.7) + .018 * s.amp + .055 * heat * pulse;
+        const rot = reduced ? 0 : .007 * Math.sin(now * .9 + v * 1.7) + .018 * s.amp + .055 * heat * pulse + tipsy(v, now);
         H3.draw(v, s, { x, y, w: pw, h: ph, ox: hx, oy: hy, sc, yaw: (flip ? Math.PI - s.yaw : s.yaw) - orbY, tilt: .16 + orbP, roll: flip ? -rot : rot, flip, hue, gain: off ? .28 : 1, now });
         over.push([v, sc, off, flip]);
       } else drawHead(v, hx, hy, sc, flip, hue, now, heat, pulse);
