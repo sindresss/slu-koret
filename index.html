@@ -2509,10 +2509,11 @@ void main() {
     fxSchedule(ctx, g, when, o);
     return out;
   }
+  let ended = false;   // stykket spilte helt ut: da kommer den store knappen tilbake, så man slipper å lete etter «Spill»
   function stopSrc() { for (const n of srcs) { n.onended = null; try { n.stop(); } catch (e) {} } srcs = []; }
   // soft: ny lyd byttes inn midt i avspillingen. Lyden dempes et øyeblikk, og det gamle klinger til det nye tar over.
   function startAt(o, soft) {
-    liveLeave(); if (prev) { try { prev.stop(); } catch (e) {} prev = null; }
+    ended = false; liveLeave(); if (prev) { try { prev.stop(); } catch (e) {} prev = null; }
     if (!graph) graph = makeGraph(actx);
     applyMutes(graph, actx, true);
     const now = actx.currentTime, when = now + (soft ? .07 : .04), sum = graph.sum.gain; o = clamp(o, 0, score.dur - .05);
@@ -2521,14 +2522,14 @@ void main() {
     else { stopSrc(); sum.setValueAtTime(1, now); }
     srcs = launch(actx, graph, when, o);
     const lead = srcs[4];
-    lead.onended = () => { if (srcs[4] === lead && playing) { playing = false; pos = 0; setBtn(); if (rec && rec.state === 'recording') setTimeout(() => rec && rec.state === 'recording' && rec.stop(), 500); } };
+    lead.onended = () => { if (srcs[4] === lead && playing) { playing = false; pos = 0; ended = !(rec && rec.state === 'recording'); setBtn(); if (rec && rec.state === 'recording') setTimeout(() => rec && rec.state === 'recording' && rec.stop(), 500); } };
     t0 = when - o; playing = true; setBtn();
   }
   function pause() { if (!playing) return; pos = clamp(actx.currentTime - t0, 0, score.dur); playing = false; stopSrc(); setBtn(); if (rec && rec.state === 'recording') rec.stop(); }
   function setBtn() {
     const veil = busy && busyMode !== 'keep';
     $('play').textContent = playing ? 'Pause' : 'Spill'; $('play').classList.toggle('primary', !playing); $('play').disabled = $('sing').disabled = veil;
-    $('sing').classList.toggle('primary', dirty || !stems); $('bigPlay').hidden = !!stems || busy || liveOn;
+    $('sing').classList.toggle('primary', dirty || !stems); $('bigPlay').hidden = (!!stems && !ended) || busy || liveOn; if (ended) $('bigTxt').textContent = 'Hør en gang til';
     document.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', String(act[+b.dataset.v])));
     $('komp').setAttribute('aria-pressed', String(komp)); $('save').disabled = !stems || veil;
   }
@@ -2578,7 +2579,7 @@ void main() {
     const sek = (lastMs / 1000).toFixed(1).replace('.', ',') + ' s', nJ = o.choir * 4, re = cache ? RC.reused : 0;
     status(linkMsg ? linkMsg : re === nJ ? `Oppdatert på ${sek}.`
       : re ? `Oppdatert på ${sek}.`
-      : `${nJ} rør med ${segs(o)} segmenter, hvert oppdatert 88 200 ganger/s.`);
+      : `${nJ} rør med ${segs(o)} segmenter, hvert oppdatert 88 200 ganger/s.`);
     linkMsg = '';
     if (dirty) autoPlan();
     } catch (e) { status('Kunne ikke lage lyden: ' + (e && e.message ? e.message : 'for lite minne') + '.'); setBtn(); }
