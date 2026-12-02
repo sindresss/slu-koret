@@ -157,9 +157,19 @@
   .key.bk:hover { background: var(--line); }
   .key.on, .key.on:hover { background: var(--phos); border-color: var(--phos); color: var(--bg); }
   /* smale skjermer: reglene står sist, så de vinner over grunnreglene over */
-  @media (max-width: 700px) { .mlab { grid-template-columns: 1fr; } .tabs button { padding: 10px 11px; letter-spacing: .12em; } }
+  @media (max-width: 700px) { .mlab { grid-template-columns: 1fr; } }
+  @media (max-width: 1180px) { .tabs button { padding: 10px 11px; letter-spacing: .12em; } }
   @media (max-width: 640px) { .keys { min-width: 0; } }
-  @media (max-width: 520px) { #play { min-width: 104px; } .wide { display: none; } .narrow { display: inline; } }
+  .own { margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .own + .tabs { margin-top: 0; }
+  @media (max-width: 520px) {
+    #play { min-width: 104px; } .wide { display: none; } .narrow { display: inline; }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; border-bottom: 0; }
+    .tabs button { padding: 11px 2px; font-size: 11px; letter-spacing: .06em; border-bottom: 1px solid var(--line); }
+    .tabs button[aria-selected="true"] { border-color: var(--cyan); }
+    .who .lab { display: none; } .who { gap: 5px; } .who .chip { padding: 7px 7px; letter-spacing: .1em; } .who .chip i { margin-right: 5px; }
+    .who .hint { flex-basis: 100%; margin-left: 0; }
+  }
   @media (prefers-reduced-motion: reduce) { .subs.hot b { animation: none; } }
 </style>
 <main class="wrap">
@@ -190,7 +200,7 @@
     <button class="chip" type="button" data-v="1" aria-pressed="true" style="--c:#ffc857"><i></i>Alt</button>
     <button class="chip" type="button" data-v="2" aria-pressed="true" style="--c:#4fd8ff"><i></i>Tenor</button>
     <button class="chip" type="button" data-v="3" aria-pressed="true" style="--c:#86ff6a"><i></i>Bass</button>
-    <button class="chip" type="button" id="komp" aria-pressed="true" style="--c:#d4eefb"><i></i>Trommer og bass</button>
+    <button class="chip" type="button" id="komp" aria-pressed="true" style="--c:#d4eefb"><i></i><span class="wide">Trommer og bass</span><span class="narrow">Komp</span></button>
     <span class="hint">Trykk på en figur for å høre bare den.</span>
   </div>
   <div class="tools">
@@ -210,6 +220,7 @@
     <p>Hodene er 3D-modeller der røret, tungen, tennene, nesehulen og strupen formes fra de samme rørformene som lager lyden. Kurven under hvert hode er rørets resonans akkurat nå: toppene er formantene, og de grønne strekene er overtonene som slipper gjennom. Under fanen «Form munnen» kan du styre røret selv.</p>
   </section>
 
+  <h2 class="sub2 own">Lag din egen</h2>
   <div class="tabs" role="tablist" aria-label="Verktøy">
     <button role="tab" type="button" id="tabbtn-tekst" aria-controls="tab-tekst" aria-selected="true">Tekst</button>
     <button role="tab" type="button" id="tabbtn-mel" aria-controls="tab-mel" aria-selected="false">Melodi</button>
@@ -219,7 +230,7 @@
     <button role="tab" type="button" id="tabbtn-fx" aria-controls="tab-fx" aria-selected="false">Effekter</button>
     <button role="tab" type="button" id="tabbtn-live" aria-controls="tab-live" aria-selected="false">Spill selv</button>
     <button role="tab" type="button" id="tabbtn-lab" aria-controls="tab-lab" aria-selected="false">Form munnen</button>
-    <button role="tab" type="button" id="tabbtn-del" aria-controls="tab-del" aria-selected="false">Del</button>
+    <button role="tab" type="button" id="tabbtn-del" aria-controls="tab-del" aria-selected="false">Lagre og del</button>
   </div>
 
   <section class="tab" id="tab-tekst" role="tabpanel" aria-labelledby="tabbtn-tekst">
@@ -228,8 +239,8 @@
     <textarea id="lyrics" rows="6" spellcheck="false" placeholder="Lim inn eller skriv teksten her, én linje per frase"></textarea>
     <div class="row">
       <button id="sing" type="button">Syng teksten</button>
-      <button id="variant" type="button" class="quiet" title="Samme tekst med ny melodi, nye akkorder, nytt tempo og nytt trommemønster">Ny versjon</button>
-      <button id="variant0" type="button" class="quiet">Første versjon</button>
+      <button id="variant" type="button" class="quiet" title="Samme tekst med ny melodi, nye akkorder, nytt tempo og nytt trommemønster">Ny melodi</button>
+      <button id="variant0" type="button" class="quiet">Første melodi</button>
     </div>
     <p class="hint" id="stats"></p>
     <div class="opts">
@@ -1739,6 +1750,7 @@ void main() {
       grid('mic', 8, 13); grid('grip', 2, 7); grid('fist', 8, 13, true); grid('fore', 3, 7, true); grid('uarm', 3, 7, true);
       grid('pint', 4, 13, true); grid('fist2', 8, 13, true); grid('fore2', 3, 7, true); grid('uarm2', 3, 7, true);
       for (let i = 0; i < TXT.length; i++) grid('tx' + i, 2, 2); for (let i = 0; i < 20; i++) grid('paw' + i, 2, 9);
+      grid('hat', 12, 17); grid('brim', 7, 17); grid('pom', 8, 13);
       const A = new Float32Array(nv * F), at = (p, j, k) => (p.base + j * p.cols + k) * F;
       const attr = (o, c, u, v, m) => { A[o + 6] = c[0]; A[o + 7] = c[1]; A[o + 8] = c[2]; A[o + 9] = u; A[o + 10] = v; A[o + 11] = m; };
       const put = (o, x, y, z, nx, ny, nz) => { const l = Math.hypot(nx, ny, nz) || 1; A[o] = x; A[o + 1] = y; A[o + 2] = z; A[o + 3] = nx / l; A[o + 4] = ny / l; A[o + 5] = nz / l; };
@@ -1802,6 +1814,14 @@ void main() {
         }
       };
       hairLayer(parts.hair, 1, 0, 0, false); hairLayer(parts.hair2, .62, 2.5, 1, true);
+      // nisselua: en liten rød topplue oppå parykken, med hvit pelskant og dusk. Toppen faller bakover og litt til siden, ulikt for hver figur.
+      {
+        const ht = parts.hat, br = parts.brim, sd = hi % 2 ? -1 : 1, RED = [.95, .07, .1], FUR = [1.25, 1.25, 1.3], HX = 99, HY = 0, RX = 31, RZ = 27, lean = 12 + 5 * (hi % 3);
+        const mid = v => [HX - 36 * v * v, HY - 46 * v + 22 * v * v * v, sd * lean * v * v];
+        for (let j = 0; j < ht.rows; j++) { const v = j / (ht.rows - 1), c = mid(v), r = Math.pow(1 - v, .85) + .08; for (let k = 0; k < ht.cols; k++) { const ph = TAU * k / (ht.cols - 1), cs = Math.cos(ph), sn = Math.sin(ph), o = at(ht, j, k); put(o, c[0] + RX * r * cs, c[1], c[2] + RZ * r * sn, cs, -.55, sn); attr(o, RED, .5, .5, .3); } }
+        for (let j = 0; j < br.rows; j++) { const a = TAU * j / (br.rows - 1); for (let k = 0; k < br.cols; k++) { const ph = TAU * k / (br.cols - 1), cs = Math.cos(ph), sn = Math.sin(ph), o = at(br, j, k), w = 1 + 5.5 * Math.cos(a) / RX; put(o, HX + RX * w * cs, HY + 1.5 + 5.5 * Math.sin(a), RZ * w * sn, cs * Math.cos(a), Math.sin(a), sn * Math.cos(a)); attr(o, FUR, .5, .5, .3); } }
+        const tip = mid(1); ball(parts.pom, tip[0], tip[1] + 2, tip[2], 7.5, 7.5, 7.5, 0, () => FUR, false);
+      }
       // solbrillene: blå glass som er mørkest øverst, gullinnfatning med kraftig overkant, og stenger bak til ørene
       const ring = (p, j, cx, cy, cz, e1, e2, r, col, m = .35) => { for (let k = 0; k < 7; k++) { const c = Math.cos(k / 6 * TAU), sn = Math.sin(k / 6 * TAU), nx = e1[0] * c + e2[0] * sn, ny = e1[1] * c + e2[1] * sn, nz = e1[2] * c + e2[2] * sn, o = at(p, j, k); put(o, cx + nx * r, cy + ny * r, cz + nz * r, nx, ny, nz); attr(o, col, .5, .5, m); } };
       for (let j = 0; j < 13; j++) { const z = -48 + 96 * j / 12; ring(parts.bar, j, lensX(z) + .8, 88.5, z, [1, 0, 0], [0, 1, 0], 2.6, [.2, .2, .25], .12); }
@@ -2534,6 +2554,7 @@ void main() {
     $('komp').setAttribute('aria-pressed', String(komp)); $('save').disabled = !stems || veil;
   }
   let seed = +(store.get('variant') || 0) || 0;
+  const seedBtn = () => { $('variant0').hidden = !seed; }; seedBtn();   // «Første melodi» vises bare når det finnes noe å gå tilbake til
   let bpmVal = clamp(+(store.get('bpm') || 0) || 0, 0, 180);
   const opts = () => ({ lang: $('lang').value, style: $('style').value === 'eget' ? 'full' : $('style').value, arr: $('style').value === 'eget' && ARRS.length ? ARRS : null, tr: +$('key').value, choir: +$('choir').value, seed, bpm: bpmVal, prog: /^\d$/.test($('chordSel').value) ? +$('chordSel').value : undefined, chords: $('chordSel').value === 'egne' ? $('chordTxt').value : '', mel: MELO, oct: CHAR.oct, seq: seqOk() ? SEQ : null });
   // ── lag lyden. Første gang, og når stykket skal høres fra start, ligger et slør over scenen mens koret bygges ('start',
@@ -2819,7 +2840,7 @@ void main() {
     const d = SCORE.build(text, o); if (d.pat) { defPat = d.pat; drawSeq(); }
     lastArr = d.arr || []; drawArr(); $('seqNoRave').hidden = lastArr.some(isRave);
     const sung = new Set(d.subs.filter(x => x.li !== undefined).map(x => x.li)).size;
-    $('stats').textContent = `${lines.lang === 'no' ? 'Norsk' : 'Engelsk'} uttale · ${lines.reduce((a, l) => a + l.n, 0)} stavelser · ca. ${fmt(d.dur)} · versjon ${seed + 1}${d.bpm && o.style !== 'koral' ? ' · ' + d.bpm + ' slag/min' : ''}${sung < lines.length ? ' · synger ' + sung + ' av ' + lines.length + ' linjer (teksten er for lang for ett stykke)' : ''}`;
+    $('stats').textContent = `${lines.lang === 'no' ? 'Norsk' : 'Engelsk'} uttale · ${lines.reduce((a, l) => a + l.n, 0)} stavelser · ca. ${fmt(d.dur)} · melodi ${seed + 1}${d.bpm && o.style !== 'koral' ? ' · ' + d.bpm + ' slag/min' : ''}${sung < lines.length ? ' · synger ' + sung + ' av ' + lines.length + ' linjer (teksten er for lang for ett stykke)' : ''}`;
     return d;
   }
   // slow: brukeren skriver, så vent litt lenger før lyden regnes ut på nytt
@@ -2837,8 +2858,8 @@ void main() {
     const v = store.get(id); if (v !== null && [...$(id).options].some(o => o.value === v)) $(id).value = v;
     $(id).addEventListener('change', () => { store.set(id, $(id).value); changed(); });
   }
-  $('variant').onclick = () => { seed = (seed + 1) % 1000; store.set('variant', seed); changed(); make('start'); };
-  $('variant0').onclick = () => { seed = 0; store.set('variant', 0); changed(); make('start'); };
+  $('variant').onclick = () => { seed = (seed + 1) % 1000; store.set('variant', seed); seedBtn(); changed(); make('start'); };
+  $('variant0').onclick = () => { seed = 0; store.set('variant', 0); seedBtn(); changed(); make('start'); };
   for (const lg of ['en', 'no']) $('demo-' + lg).onclick = () => { $('lyrics').value = DEMO[lg]; store.set('tekst', DEMO[lg]); changed(); };
   // ── tempo og akkorder
   const bpmShow = () => { $('bpm').value = bpmVal || (score && score.bpm) || 136; $('bpmOut').textContent = bpmVal ? bpmVal + ' slag/min' : 'automatisk'; };
@@ -3302,7 +3323,7 @@ void main() {
     const opt = (id, v, key) => { if ([...$(id).options].some(o => o.value === String(v))) $(id).value = String(v); store.set(key || id, $(id).value); };
     $('lyrics').value = str(p.tekst, 20000) || DEMO.no; store.set('tekst', $('lyrics').value);
     opt('lang', p.lang); opt('key', p.key); opt('choir', p.choir);
-    seed = Math.round(num(p.seed, 0, 999, 0)); store.set('variant', seed);
+    seed = Math.round(num(p.seed, 0, 999, 0)); store.set('variant', seed); seedBtn();
     bpmVal = Math.round(num(p.bpm, 0, 180, 0)); if (bpmVal && bpmVal < 90) bpmVal = 90; store.set('bpm', bpmVal);
     opt('chordSel', p.chordSel, 'akkordvalg'); $('chordTxt').value = str(p.chordTxt, 200) || 'Dm B F C'; store.set('akkorder', $('chordTxt').value);
     for (const k of Object.keys(MELO)) delete MELO[k];
@@ -3386,7 +3407,7 @@ void main() {
       if (mine && mine !== p.tekst && !linked) { const L = lib(); L['Mitt forrige arbeid'] = projGet(); store.set('prosjekter', JSON.stringify(L)); kept = (lib()['Mitt forrige arbeid'] || {}).tekst === mine; }
       projSet(p); linked = true; store.set('lenket', '1'); drawLib(); showTab('tekst');
       if (!stems) $('bigTxt').textContent = p.navn ? `Hør «${$('projName').value}»` : 'Hør sangen du har fått';
-      linkMsg = 'Åpnet et delt prosjekt.' + (stems ? '' : ' Trykk «Spill» for å høre det.') + (kept ? ' Det du holdt på med, ligger som «Mitt forrige arbeid» under fanen Del.' : '');   // vises også når lyden er laget
+      linkMsg = 'Åpnet et delt prosjekt.' + (stems ? '' : ' Trykk «Spill» for å høre det.') + (kept ? ' Det du holdt på med, ligger som «Mitt forrige arbeid» under «Lagre og del».' : '');   // vises også når lyden er laget
       status(linkMsg);
     } catch (e) { status('Lenken kunne ikke leses. Be om en ny lenke.'); }
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
