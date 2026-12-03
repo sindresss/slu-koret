@@ -3,6 +3,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#02050a">
+<meta name="apple-mobile-web-app-title" content="SLU-koret">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
 <title>SLU-koret</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Michroma&display=swap">
@@ -17,6 +21,11 @@
   }
   [hidden] { display: none !important; }
   html, body { background: var(--bg); overflow-x: clip; }
+  /* lagt til på Hjem-skjermen: innholdet skal ikke synes bak klokken og kameraøya når siden rulles */
+  body::before { content: ''; position: fixed; inset: 0 0 auto 0; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 20; pointer-events: none; }
+  /* knapper, faner og ledetekster skal ikke kunne markeres som tekst ved et langt trykk */
+  button, label, summary, h1, h2, .lab, .tabs, .who, .seq, .keys { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  input, textarea { -webkit-user-select: text; user-select: text; }
   body { color: var(--ink); font-family: var(--mono); font-size: 14px; line-height: 1.5; }
   .wrap { max-width: 1240px; margin: 0 auto; padding-block: 20px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 14px; }
   .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
@@ -218,7 +227,7 @@
       <li><b>Stemmebåndene.</b> En modell av stemmebåndene slipper luftpulser inn i røret, like mange i sekundet som tonen har svingninger.</li>
       <li><b>Røret.</b> Hver sanger er et rør fra strupen til leppene, delt i 36–47 segmenter på omtrent 4 mm. Lyden går frem og tilbake i røret og kastes delvis tilbake der røret blir trangere eller videre. Det regnes ut 88 200 ganger i sekundet for hvert segment.</li>
       <li><b>Munnen.</b> Tunge, lepper og ganeseil endrer formen på røret for hver lyd i teksten. Vokaler er åpne former. Konsonanter er innsnevringer, lukkinger og små støt av støy.</li>
-      <li><b>Koret.</b> Teksten gjøres om til lyder og stavelser, får akkorder, melodi og rytme, og synges av fire stemmer med to sangere på hver.</li>
+      <li><b>Koret.</b> Teksten gjøres om til lyder og stavelser, får akkorder, melodi og rytme, og synges av fire stemmer, vanligvis med to sangere på hver.</li>
     </ol>
     <p>Hodene er 3D-modeller der røret, tungen, tennene, nesehulen og strupen formes fra de samme rørformene som lager lyden. Kurven under hvert hode er rørets resonans akkurat nå: toppene er formantene, og de grønne strekene er overtonene som slipper gjennom. Under fanen «Form munnen» kan du styre røret selv.</p>
   </section>
@@ -258,14 +267,14 @@
   </section>
 
   <section class="tab" id="tab-miks" role="tabpanel" aria-labelledby="tabbtn-miks" hidden>
-    <p class="what">Én stripe per figur. Skyverne under «Stemmen» endrer selve stemmen.</p>
+    <p class="what">Én stripe per stemme, og én for komp og sum. Skyverne under «Stemmen» endrer selve stemmen.</p>
     <div class="strips" id="strips"></div>
     <div class="row gap"><button id="mixReset" type="button" class="quiet">Nullstill miks og stemmer</button></div>
   </section>
 
   <section class="tab" id="tab-seq" role="tabpanel" aria-labelledby="tabbtn-seq" hidden>
-    <p class="what">Én takt i ravedelen. Trykk på en rute for å slå et slag av eller på.</p>
-    <p class="hint norave" id="seqNoRave" hidden>Stykket har ingen ravedel nå. Den legges til når du endrer mønsteret. <button id="seqAddRave" type="button" class="quiet">Legg til ravedel</button></p>
+    <p class="what">Én takt i ravedelen. Trykk på en rute for å slå et slag av eller på. I bass og syrelinje blar hvert trykk til neste tone.</p>
+    <p class="hint norave" id="seqNoRave" hidden>Stykket har ingen ravedel nå. Den legges til når du trykker på en rute. <button id="seqAddRave" type="button" class="quiet">Legg til ravedel</button></p>
     <p class="hint norave" id="seqAdded" hidden>Ravedelen ble lagt til herfra, så mønsteret høres i stykket. <button id="seqUndoRave" type="button" class="quiet">Fjern den igjen</button></p>
     <div class="seqwrap"><div class="seq" id="seq"></div></div>
     <div class="row gap">
@@ -372,7 +381,7 @@
     <div class="row gap"><button id="projSave" type="button">Lagre prosjektet</button><span class="hint">Lagres i denne nettleseren.</span></div>
     <div class="arr" id="projList"></div>
     <h3 class="sub2">Lydfiler</h3>
-    <div class="row"><button id="stemsBtn" type="button" class="quiet needsave">Last ned hver stemme for seg</button><span class="hint">Én lydfil per sanger og kompspor, i én zip.</span></div>
+    <div class="row"><button id="stemsBtn" type="button" class="quiet needsave">Last ned hver stemme for seg</button><span class="hint">Én lydfil per stemme og kompspor, i én zip.</span></div>
     <p class="hint" id="projNote" role="status"></p>
   </section>
 </main>
@@ -1081,9 +1090,10 @@ const SCORE = (() => {
 
     // koralens akkorder (brukes også av «Hør linjen», som følger dem med opt.follow)
     let CH1 = { Dm: [69, 62, 53, 38], Bb: [70, 62, 53, 46], F: [69, 60, 53, 41], C: [67, 60, 52, 36], Gm: [67, 58, 50, 43], A: [69, 61, 52, 45], Dm2: [74, 65, 57, 38] };
-    const SEQ0 = pick([['Dm', 'Bb', 'F', 'C', 'Gm', 'Dm'], ['Dm', 'Gm', 'C', 'F', 'Bb', 'Gm'], ['Dm', 'C', 'Bb', 'F', 'Gm', 'A']]), beat = 60 / pick([63, 58, 69]) * (opt.bpm ? 136 / bpm : 1);
+    const PROGS = [['Dm', 'Dm', 'Bb', 'C'], ['Dm', 'F', 'C', 'Gm'], ['Dm', 'C', 'Bb', 'A'], ['Dm', 'Bb', 'F', 'C']];   // de ferdige mollrekkene: gjelder både koral og rave
+    const SEQ0 = pick([['Dm', 'Bb', 'F', 'C', 'Gm', 'Dm'], ['Dm', 'Gm', 'C', 'F', 'Bb', 'Gm'], ['Dm', 'C', 'Bb', 'F', 'Gm', 'A']]), beat = 60 / pick([63, 58, 69]) * (opt.bpm ? bpm0 / bpm : 1);
     if (cc) { CH1 = {}; cc.forEach((c, i) => { CH1['c' + i] = voicing(c, [69, 61, 53, 41]); }); CH1.Dm = CH1.c0; }
-    const SEQ = cc ? cc.map((_, i) => 'c' + i) : SEQ0;
+    const SEQ = cc ? cc.map((_, i) => 'c' + i) : PROGS[opt.prog] || SEQ0;
     // ── Tale / solosang: én stemme alene. Talen følger ordenes trykk: trykksterke stavelser er lengre, sterkere og
     //    bærer tonebevegelsen (engelsk: topp på trykket; østnorsk: lavt på trykket og stigning etterpå), småord går fort.
     if (style === 'tale' || style === 'solosang') {
@@ -1095,7 +1105,7 @@ const SCORE = (() => {
         syl.forEach((x, k) => {
           const s = x.s, last = k === n - 1, w = style === 'solosang' || !P ? 1 : (s.st ? (s.short ? 1.35 * TUNE.shortV : 1.35) : s.fn ? .62 : .82) * (last ? 1.45 : 1), d = per * w;
           const stL = MELO[lines.indexOf(L)], sl = opt.slot | 0, fch = cc ? 'c' + (cc.length - 1) : sl % 2 ? 'A' : 'C';
-          let m = opt.follow ? up(CH1[k === n - 1 ? fch : SEQ[(Math.floor(k / 2) + sl) % SEQ.length]][2], stL ? stL[k] || 0 : 0) : stL ? up(57, stL[k] || 0) : base + [0, 2, 3, 5, 3, 2][k % 6], a = .9;
+          let m = opt.follow ? up(CH1[k === n - 1 ? fch : SEQ[(Math.floor(k / 2) + sl) % SEQ.length]][v], stL ? stL[k] || 0 : 0) : stL ? up(57, stL[k] || 0) : base + [0, 2, 3, 5, 3, 2][k % 6], a = .9;
           if (style === 'tale') {
             const dec = 2.5 - 5 * k / Math.max(1, n - 1);
             if (!P) m = base + 3 - 5 * k / Math.max(1, n - 1);
@@ -1144,10 +1154,10 @@ const SCORE = (() => {
       t = tl + lastD + beat; li++;
     };
     const RC = { Dm: [[69, 62, 57, 50], 38], Bb: [[70, 62, 53, 46], 34], C: [[72, 64, 55, 48], 36], F: [[69, 65, 60, 53], 41], Gm: [[70, 62, 58, 55], 43], A: [[69, 64, 61, 45], 33] };
-    const PROGS = [['Dm', 'Dm', 'Bb', 'C'], ['Dm', 'F', 'C', 'Gm'], ['Dm', 'C', 'Bb', 'A'], ['Dm', 'Bb', 'F', 'C']], PROG0 = pick(PROGS);
+    const PROG0 = pick(PROGS);
     if (cc) cc.forEach((c, i) => { RC['c' + i] = [voicing(c, [70, 63, 57, 49]), near(38, c.pc)]; });
     const PROG = cc ? cc.map((_, i) => 'c' + i) : PROGS[opt.prog] || PROG0, CH2 = PROG.map(c => RC[c][0]), ROOT = PROG.map(c => RC[c][1]), NP = PROG.length;
-    const QUAL = cc ? cc.map(c => c) : null, ofs = (i, off) => { if (!QUAL) return off; const c = QUAL[i % NP]; return off === 3 ? (c.min ? 3 : 4) : off === 10 ? (SCALE.has((c.pc + 10) % 12) ? 10 : SCALE.has((c.pc + 9) % 12) ? 9 : 7) : off; };
+    const Q0 = { Dm: { min: 1, pc: 2 }, Gm: { min: 1, pc: 7 }, Bb: { pc: 10 }, C: { pc: 0 }, F: { pc: 5 }, A: { pc: 9 } }, QUAL = cc ? cc : PROG.map(c => Q0[c]), ofs = (i, off) => { const c = QUAL[i % NP]; return off === 3 ? (c.min ? 3 : 4) : off === 10 ? (SCALE.has((c.pc + 10) % 12) ? 10 : SCALE.has((c.pc + 9) % 12) ? 9 : 7) : off; };
     const melOff = pick([0, 1, 2, 3]), MEL = [[69, 72, 74, 72], [74, 77, 76, 74], [69, 67, 69, 72], [77, 76, 74, 69]].map((_, i, a) => a[(i + melOff) % 4]);
     const KICK = pick([[0, 6, 10], [0, 4, 8, 12], [0, 3, 6, 10, 12]]), RHY = pick([[3, 3, 2], [3, 2, 3], [2, 3, 3]]), acidOff = pick([0, 4, 8, 12]);
     const RIFF = pick([[[0, 0, 2], [3, 0, 2], [6, 12, 1.5], [8, 0, 2], [10, 0, 1.5], [12, 7, 1.5], [14, 10, 1.5]],
@@ -1186,7 +1196,7 @@ const SCORE = (() => {
         V[v].ev.push({ t: t0 + bar, f0: mtof(m + tr + 5), glide: bar * .5 });
       });
       const steps = [0, 2, 4, 6, 8, 9, 10, 11, 12, 13, 14, 15], ns = [[], []];
-      steps.forEach((s, j) => [2, 3].forEach((v, i) => ns[i].push({ syl: chop, t: t0 + bar + s * s16, d: s16 * (j < 4 ? 1.2 : .7), m: cc ? up(CH2[0][v], Math.min(4, Math.floor(j / 2.4))) : CH2[0][v] + [0, 2, 3, 5, 7][Math.min(4, Math.floor(j / 2.4))], amp: .5 + .5 * j / 11, tense: .86, glide: .01 })));
+      steps.forEach((s, j) => [2, 3].forEach((v, i) => ns[i].push({ syl: chop, t: t0 + bar + s * s16, d: s16 * (j < 4 ? 1.2 : .7), m: up(CH2[0][v], Math.min(4, Math.floor(j / 2.4))), amp: .5 + .5 * j / 11, tense: .86, glide: .01 })));
       singLine(2, ns[0]); singLine(3, ns[1]);
       throws.push([t0, t0 + bar * 2]);
       fx.push({ k: 'riser', t: t0 + bar, d: bar });
@@ -1284,8 +1294,8 @@ const SCORE = (() => {
       let turn = 1e9, drop = 1e9, end = 1e9, hotT = null, last = '';
       const first = ARR[0].k; if (first !== 'koral') t = .4;
       ARR.forEach((B, bi) => {
-        const n = clamp(B.n | 0 || 1, 1, 12), rave = B.k === 'rave' || B.k === 'ravex' || B.k === 'brudd';
-        if (B.from) li = clamp(B.from | 0, 1, lines.length) - 1;
+        const hasL = B.k === 'koral' || B.k === 'rave' || B.k === 'ravex', n = clamp(B.n | 0 || 1, 1, 40), rave = B.k === 'rave' || B.k === 'ravex' || B.k === 'brudd';
+        if (B.from && hasL && (B.from | 0) >= 1 && (B.from | 0) <= lines.length) li = (B.from | 0) - 1;
         if (rave && !raveOn) { sections.push({ t, name: 'RAVE' }); zones.push({ t, k: 'r' }); drop = Math.min(drop, t); }
         if (B.k === 'koral') {
           if (last && last !== 'koral') t += beat * .6;
@@ -2348,7 +2358,7 @@ void main() {
       cx.fillStyle = PCOL[v]; cx.fillRect(x + 10, y + 11, 6, 6);
       cx.font = `500 11px ${FONT}`; cx.fillStyle = col(hue, 90, 76, 1); cx.fillText(vo.name.split('').join(' ') + (solo === v ? '  · ALENE' : off ? '  · AV' : ''), x + 22, y + 19);
       cx.font = `400 9px ${FONT}`; cx.fillStyle = 'rgba(108,143,163,.9)';
-      if (pw > 150) { cx.textAlign = 'right'; cx.fillText(`RØR ${(vo.n * 34300 / 88200).toFixed(1).replace('.', ',')} CM`, x + pw - 10, y + 19); cx.textAlign = 'left'; }
+      if (pw > 150) { cx.textAlign = 'right'; cx.fillText(`RØR ${(clamp(vo.n + CHAR.len[v], 30, 54) * 34300 / 88200).toFixed(1).replace('.', ',')} CM`, x + pw - 10, y + 19); cx.textAlign = 'left'; }
       const voiced = s.amp > .05 && s.f > 0, m = voiced ? Math.round(69 + 12 * Math.log2(s.f / 440)) : 0;
       cx.fillText(voiced ? `${NOTE[(m % 12 + 12) % 12]}${Math.floor(m / 12) - 1} · ${Math.round(s.f)} HZ` : vo.sub, x + 10, y + ph - 8);
       cx.fillStyle = 'rgba(23,56,76,1)'; cx.fillRect(x + pw - 50, y + ph - 13, 40, 3);
@@ -2406,7 +2416,6 @@ void main() {
       const x0 = X(s.t), x1 = X(i + 1 < score.sections.length ? score.sections[i + 1].t : score.dur), hot = /RAVE|VENDING/.test(s.name);
       g.fillStyle = hot ? 'rgba(255,61,127,.07)' : i % 2 ? 'rgba(79,216,255,.03)' : 'rgba(79,216,255,.06)'; g.fillRect(x0, 0, x1 - x0, TLH);
       g.fillStyle = 'rgba(23,56,76,1)'; g.fillRect(x0, 0, 1, TLH);
-      g.font = `500 9px ${FONT}`; g.fillStyle = hot ? '#ff3d7f' : '#ffc857';
     });
     if (stems) {
       g.fillStyle = 'rgba(212,238,251,.16)';
@@ -2522,9 +2531,11 @@ void main() {
     }
     // hakking i åttedeler, i takt med første stortrommeslag
     const e8 = 30 / score.bpm, ph = score.kicks.length ? score.kicks[0] % e8 : 0, gg = g.fxG.gain; gg.cancelScheduledValues(0); gg.setValueAtTime(1, when);
+    let low = false;
     if (FX.g.some(v => v > .02)) for (let k = Math.ceil((o - ph) / e8); ph + k * e8 < score.dur; k++) {
-      const ts = ph + k * e8, v = fxAt('g', ts); if (v <= .02 || ts < o) continue;
-      gg.setTargetAtTime(1, when + ts - o, .003); gg.setTargetAtTime(1 - v, when + ts + e8 / 2 - o, .003);
+      const ts = ph + k * e8, v = fxAt('g', ts); if (ts < o) continue;
+      if (v <= .02) { if (low) { gg.setTargetAtTime(1, when + ts - o, .003); low = false; } continue; }
+      low = true; gg.setTargetAtTime(1, when + ts - o, .003); gg.setTargetAtTime(1 - v, when + ts + e8 / 2 - o, .003);
     }
   }
   function applyMutes(g, ctx, now) {
@@ -2548,7 +2559,7 @@ void main() {
   function stopSrc() { for (const n of srcs) { n.onended = null; try { n.stop(); } catch (e) {} } srcs = []; }
   // soft: ny lyd byttes inn midt i avspillingen. Lyden dempes et øyeblikk, og det gamle klinger til det nye tar over.
   function startAt(o, soft) {
-    ended = false; liveLeave(); if (prev) { try { prev.stop(); } catch (e) {} prev = null; }
+    ended = false; liveLeave(); if (prev) { try { prev.stop(); } catch (e) {} prev = null; } seqPrev = melHead = null;
     if (!graph) graph = makeGraph(actx);
     applyMutes(graph, actx, true);
     const now = actx.currentTime, when = now + (soft ? .07 : .04), sum = graph.sum.gain; o = clamp(o, 0, score.dur - .05);
@@ -2585,7 +2596,7 @@ void main() {
     const o = opts(), sc = SCORE.build($('lyrics').value, o);
     // uten tekst kan ingenting lages, men lyden som alt finnes, kan fortsatt spilles
     if (!sc) { status('Skriv inn minst ett ord med bokstaver.'); if (mode === 'resume' && stems && !playing) { actx.resume(); startAt(pos >= score.dur - .1 ? 0 : pos); } return; }
-    if (sc.dur > 300) { status(`Stykket blir ${fmt(sc.dur)}, og det er mer lyd enn nettleseren kan holde i minnet. Del teksten i kortere linjer, eller kort ned arrangementet.`); return; }
+    if (sc.dur > 300) { status(`Stykket blir ${fmt(sc.dur)}, og det er mer lyd enn nettleseren kan holde i minnet. Del teksten i kortere linjer, eller kort ned arrangementet.`); if (mode === 'resume' && stems && !playing) { actx.resume(); startAt(pos >= score.dur - .1 ? 0 : pos); } return; }
     if (rec && mode !== 'keep') { status('Stopp opptaket før du lager stykket på nytt.'); return; }
     AC(); actx.resume();
     const quiet = mode === 'keep' && !!stems, my = ++token, rev0 = rev, began = performance.now();
@@ -2610,12 +2621,12 @@ void main() {
     // stedet i stykket idet den nye lyden tar over, som andel av lengden
     const first = !stems || mode === 'start', was = playing, old = score ? score.dur : 0, frac = old ? clamp((was ? actx.currentTime + .07 - t0 : pos) / old, 0, 1) : 0;
     stems = { parts: out.parts.map(mono), drum, bass: mono(out.bass), acid: mono(out.acid), peak: out.peak, over: out.over };
-    score = sc; dirty = rev !== rev0; subI = -2; secName = ''; tlCache = null; lastMs = performance.now() - began;
+    score = sc; dirty = rev !== rev0; subI = -2; secName = ''; tlCache = null; lastMs = performance.now() - began; bpmShow(); if (!$('tab-fx').hidden) drawFx(pos);
     if (!liveOn) vis.forEach(resetVis);
     if (first) { pos = 0; startAt(0); }
     else { pos = clamp(frac * sc.dur, 0, sc.dur - .05); if (was || mode === 'resume') startAt(pos, was); else setBtn(); }
     const sek = (lastMs / 1000).toFixed(1).replace('.', ',') + ' s', nJ = o.choir * 4, re = cache ? RC.reused : 0;
-    status(linkMsg ? linkMsg : re === nJ ? `Oppdatert på ${sek}.`
+    status(linkMsg ? linkMsg.replace(' Trykk «Spill» for å høre det.', '') : re === nJ ? `Oppdatert på ${sek}.`
       : re ? `Oppdatert på ${sek}.`
       : `${nJ} rør med ${segs(o)} segmenter, hvert oppdatert 88 200 ganger/s.`);
     linkMsg = '';
@@ -2631,7 +2642,8 @@ void main() {
     else status('Endret. Trykk «Spill» for å høre endringen.');
   }
   function seekTo(t, resume) { pos = clamp(t, 0, score.dur); if (resume && stems) startAt(pos); }
-  $('play').onclick = $('bigPlay').onclick = () => {
+  $('play').onclick = $('bigPlay').onclick = e => {
+    if (e && e.currentTarget === $('bigPlay')) $('play').focus({ preventScroll: true });
     if (busy && busyMode !== 'keep') return;
     if (!stems) return make('start');
     if (playing) return pause();
@@ -2651,22 +2663,27 @@ void main() {
   // dra i tidslinjen for å spole
   let drag = null;
   const tlT = e => clamp((e.clientX - tl.getBoundingClientRect().left) / tl.clientWidth, 0, 1) * score.dur;
-  tl.onpointerdown = e => { if (!score) return; drag = { was: playing }; if (playing) pause(); tl.setPointerCapture(e.pointerId); pos = tlT(e); };
+  tl.onpointerdown = e => { if (!score || (rec && rec.state === 'recording')) return; if (ended) { ended = false; setBtn(); } drag = { was: playing }; if (playing) pause(); tl.setPointerCapture(e.pointerId); pos = tlT(e); };
   tl.onpointermove = e => { if (drag) pos = tlT(e); };
   tl.onpointerup = tl.onpointercancel = () => { if (drag && drag.was) startAt(pos); drag = null; };
   // hvem synger: navnene slår hver sanger av og på, «Alle» slår på alt, og et trykk på en figur gir bare den (uten komp)
   const whoDone = () => { if (graph) applyMutes(graph, actx); setBtn(); };
-  function toggleV(v) { act[v] = !act[v]; if (!act.some(Boolean)) act.fill(true); whoDone(); }
-  function allOn() { act.fill(true); komp = true; whoDone(); }
-  function setSolo(v) { if (only() === v) return allOn(); act.fill(false); act[v] = true; komp = false; whoDone(); }
+  let soloPrev = null;
+  function toggleV(v) { soloPrev = null; act[v] = !act[v]; if (!act.some(Boolean)) act.fill(true); whoDone(); }
+  function allOn() { soloPrev = null; act.fill(true); komp = true; whoDone(); }
+  function setSolo(v) {
+    if (only() === v) { if (!soloPrev) return allOn(); soloPrev.a.forEach((x, i) => { act[i] = x; }); komp = soloPrev.k; soloPrev = null; return whoDone(); }
+    if (!soloPrev) soloPrev = { a: [...act], k: komp }; act.fill(false); act[v] = true; komp = false; whoDone();
+  }
   // dra i et hode for å dreie modellene, dobbeltklikk for å nullstille. Et trykk uten drag er solo.
   let orb = null;
   cv.onpointerdown = e => { orb = { x: e.clientX, y: e.clientY, moved: false }; };
   cv.onpointermove = e => {
     if (!orb || !H3 || (e.pointerType === 'mouse' && !(e.buttons & 1))) return;
     if (!orb.moved && Math.hypot(e.clientX - orb.x, e.clientY - orb.y) < 6) return;
+    if (!orb.moved && e.pointerType !== 'mouse' && Math.abs(e.clientY - orb.y) > Math.abs(e.clientX - orb.x)) { orb = null; return; }
     if (!orb.moved) { orb.moved = true; try { cv.setPointerCapture(e.pointerId); } catch (err) {} }
-    orbY += (e.clientX - orb.x) * .011; orbP = clamp(orbP + (e.clientY - orb.y) * .006, -.5, .6); orb.x = e.clientX; orb.y = e.clientY;
+    orbY += (e.clientX - orb.x) * .011; if (e.pointerType === 'mouse') orbP = clamp(orbP + (e.clientY - orb.y) * .006, -.5, .6); orb.x = e.clientX; orb.y = e.clientY;
   };
   cv.ondblclick = () => { orbY = orbP = 0; };
   cv.onclick = e => {
@@ -2676,7 +2693,7 @@ void main() {
   };
   document.querySelectorAll('[data-v]').forEach(b => { b.onclick = () => toggleV(+b.dataset.v); });
   $('allBtn').onclick = allOn;
-  $('komp').onclick = () => { komp = !komp; whoDone(); };
+  $('komp').onclick = () => { soloPrev = null; komp = !komp; whoDone(); };
 
   // ── lagre miksen som lydfil
   function wavBytes(buf) {
@@ -2713,8 +2730,8 @@ void main() {
   }
   const saveErr = e => note(e && e.code === 'declined' ? 'Lagring avbrutt.' : 'Kunne ikke lagre filen her.');
   $('save').onclick = async () => {
-    if (!stems || busy) return;
-    note('Mikser …'); $('save').disabled = true;
+    if (!stems) return; if (busy) return note('Vent til lyden er oppdatert.');
+    note(dirty ? 'Mikser lyden slik den var før siste endring …' : 'Mikser …'); $('save').disabled = true;
     try {
       const oc = new OfflineAudioContext(2, stems.drum.length, SR), g = makeGraph(oc);
       applyMutes(g, oc, true); launch(oc, g, 0, 0);
@@ -2737,14 +2754,16 @@ void main() {
     }
   }
   $('filmBtn').onclick = () => {
-    if (rec) return rec.stop();
+    if (rec) { if (rec.state === 'recording') rec.stop(); return; }
     if (filmKeep) return filmSave();
     if (!stems) return note('Trykk «Spill» først, så kan stykket filmes.');
-    if (dirty || busy) return note('Vent til lyden er oppdatert, så kan stykket filmes.');
+    if (busy) return note('Vent til lyden er oppdatert, så kan stykket filmes.');
+    if (dirty) return note('Trykk «Spill» så lyden blir oppdatert, så kan stykket filmes.');
     const mime = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
     if (!mime) return note('Nettleseren kan ikke ta opp film.');
     if (playing) pause();
     if (!graph) graph = makeGraph(actx);
+    const whoWas = { a: [...act], k: komp }; soloPrev = null;
     actx.resume(); act.fill(true); komp = true; setFilm(true);
     const dest = actx.createMediaStreamDestination(), stream = new MediaStream([...film.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]), chunks = [];
     graph.shaper.connect(dest);
@@ -2755,12 +2774,13 @@ void main() {
       if (playing) pause(); if (document.fullscreenElement !== film) setFilm(false);
       $('filmLbl').textContent = 'Ta opp film'; $('filmBtn').classList.remove('rec'); const ext = mime.includes('mp4') ? 'mp4' : 'webm';
       filmKeep = { name: 'slu-koret.' + ext, blob: new Blob(chunks, { type: mime.split(';')[0] }) }; filmSave();
+      whoWas.a.forEach((x, i) => { act[i] = x; }); komp = whoWas.k; whoDone(); if (dirty) autoPlan();
     };
     rec.start(1000); $('filmLbl').textContent = 'Stopp opptak'; $('filmBtn').classList.add('rec'); note('Tar opp i sanntid. La fanen stå åpen til stykket er ferdig.');
     startAt(0);
   };
   if (!film.requestFullscreen) $('fullBtn').hidden = true;
-  $('fullBtn').onclick = () => { setFilm(true); film.requestFullscreen().catch(() => { if (!rec) setFilm(false); }); };
+  $('fullBtn').onclick = () => { $('fullBtn').blur(); setFilm(true); film.requestFullscreen().catch(() => { if (!rec) setFilm(false); }); };
   document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement !== film && !rec) setFilm(false); });
   film.onclick = () => { if (document.fullscreenElement === film) $('play').click(); };
 
@@ -2773,7 +2793,7 @@ void main() {
     if (!seqBuilt) return;
     const P = curPat();
     for (const c of seqCells) { const v = P[c.r][c.st]; c.el.setAttribute('aria-pressed', v ? 'true' : 'false'); c.el.textContent = c.r === 'b' || c.r === 'a' ? NOTE5[v] || '' : ''; }
-    $('seqFill').checked = P.fill !== false; $('seqNote').textContent = (seqOk() ? 'Eget mønster.' : 'Viser det automatiske mønsteret. Første trykk gjør det til ditt eget.') + (chordStr() ? ' Tallene er trinn over akkordens grunntone: 3 følger akkorden (dur eller moll), og 7 blir 6 der septimen ikke passer i tonearten.' : '');
+    $('seqFill').checked = P.fill !== false; $('seqNote').textContent = (seqOk() ? 'Eget mønster.' : 'Viser det automatiske mønsteret. Første trykk gjør det til ditt eget.') + ' Tallene i bass og syrelinje er trinn over akkordens grunntone: 3 følger akkorden (dur eller moll), og 7 blir 6 der septimen ikke passer i tonearten.';
   }
   // en linje glir bortover rutenettet i takt med det som spilles (ravedelen i stykket, eller «Hør mønsteret»), og trinnet under den markeres
   function seqTick(t) {
@@ -2823,7 +2843,8 @@ void main() {
     const n = sylsOf(L).length, k = Math.floor((e.clientX - r.left - MX0) / ((r.width - MX0 - 6) / n)), row = Math.floor((e.clientY - r.top) / ((MH - 26) / STEPS.length));
     if (k < 0 || k >= n || row < 0 || row >= STEPS.length) return;
     const a = (MELO[melLine] || []).slice(0, n); while (a.length < n) a.push(0);
-    if (a[k] !== STEPS[row]) { a[k] = STEPS[row]; setMel(a); }
+    const mv = melCol !== k; melCol = k;
+    if (a[k] !== STEPS[row]) { a[k] = STEPS[row]; setMel(a); } else if (mv) drawMel();
   };
   mcv.onpointerdown = e => { try { mcv.setPointerCapture(e.pointerId); } catch (err) {} melPaint(e); };
   // tastatur: venstre og høyre velger stavelse, opp og ned flytter tonen
@@ -2834,11 +2855,12 @@ void main() {
   };
   mcv.onfocus = mcv.onblur = () => drawMel();
   mcv.onpointermove = e => { if (e.buttons & 1 || e.pointerType !== 'mouse' && e.pressure > 0) melPaint(e); };
+  const UNDOS = new Set(), undoDrop = () => { for (const u of UNDOS) if (!u.hidden && u._off) u._off({}); };
   function undoable(btn, snap, restore) {
     const s = JSON.stringify(snap()); let u = btn.nextElementSibling;
     if (!u || !u.classList.contains('undo')) { u = document.createElement('button'); u.type = 'button'; u.className = 'quiet undo'; u.textContent = 'Angre'; btn.after(u); }
-    const tab = btn.closest('.tab'), EV = ['pointerdown', 'click', 'input', 'change']; if (u._off) for (const t of EV) tab.removeEventListener(t, u._off, true);
-    u._off = e => { if (e.target === u) return; u.hidden = true; for (const t of EV) tab.removeEventListener(t, u._off, true); };
+    const tab = btn.closest('.tab'), EV = ['pointerdown', 'click', 'input', 'change', 'keydown']; UNDOS.add(u); if (u._off) for (const t of EV) tab.removeEventListener(t, u._off, true);
+    u._off = e => { if (e.target === u || (e.type === 'keydown' && !(e.target && e.target.tagName === 'CANVAS' && /^Arrow/.test(e.key)))) return; u.hidden = true; for (const t of EV) tab.removeEventListener(t, u._off, true); };
     setTimeout(() => { if (!u.hidden) for (const t of EV) tab.addEventListener(t, u._off, true); }, 0);
     u.hidden = false; u.onclick = () => { restore(JSON.parse(s)); u.hidden = true; for (const t of EV) tab.removeEventListener(t, u._off, true); btn.focus(); };
   }
@@ -2850,16 +2872,16 @@ void main() {
   $('melDown').onclick = () => melShape((k, n) => Math.min(6, n - 1 - k));
   $('melRnd').onclick = () => { let v = 1; melShape(() => (v = clamp(v + Math.round(Math.random() * 4 - 2), -2, 5))); };
   $('melClear').onclick = () => { undoable($('melClear'), () => MELO, p => { refill(MELO, p); store.set('melodi', JSON.stringify(MELO)); changed(); drawMel(); }); for (const k of Object.keys(MELO)) delete MELO[k]; setMel(null); };
-  $('melPrev').onclick = () => { melLine = Math.max(0, melLine - 1); drawMel(); };
-  $('melNext').onclick = () => { melLine = Math.min(Math.max(0, curLines.length - 1), melLine + 1); drawMel(); };
+  $('melPrev').onclick = () => { melLine = Math.max(0, melLine - 1); melCol = 0; drawMel(); };
+  $('melNext').onclick = () => { melLine = Math.min(Math.max(0, curLines.length - 1), melLine + 1); melCol = 0; drawMel(); };
   // hør linjen alene med tenoren, slik melodien er tegnet
   $('melPlay').onclick = async () => {
-    const L = curLines[melLine]; if (!L || busy) return;
+    const L = curLines[melLine]; if (!L || (busy && busyMode !== 'keep')) return; const top = melLine === 0 ? 2 : melLine === 1 ? 1 : 0;
     AC();
     actx.resume(); if (playing) pause();
-    const sc = SCORE.build(L.text, { style: 'solosang', voice: 2, lang: curLines.lang, per: .44, tr: +$('key').value, mel: { 0: MELO[melLine] || [] }, oct: [0, 0, CHAR.oct[2], 0], chords: chordStr(), follow: true, slot: melLine, seed });
-    const r = sc && await SCORE.render(sc, undefined, undefined, { choir: 1, parts: [2], workers: false, voices: CHAR }); if (!r) return;
-    const b = actx.createBuffer(1, r.parts[2].length, SR), g = actx.createGain(), src = actx.createBufferSource(); b.getChannelData(0).set(r.parts[2]);
+    const sc = SCORE.build(L.text, { style: 'solosang', voice: top, lang: curLines.lang, per: .44, tr: +$('key').value, mel: { 0: MELO[melLine] || [] }, oct: CHAR.oct.map((x, i) => i === top ? x : 0), prog: opts().prog, chords: chordStr(), follow: true, slot: melLine, seed });
+    const r = sc && await SCORE.render(sc, undefined, undefined, { choir: 1, parts: [top], workers: false, voices: CHAR }); if (!r) return;
+    const b = actx.createBuffer(1, r.parts[top].length, SR), g = actx.createGain(), src = actx.createBufferSource(); b.getChannelData(0).set(r.parts[top]); seqPrev = null;
     if (prev) try { prev.stop(); } catch (e) {}
     g.gain.value = .8 / r.peak; src.buffer = b; src.connect(g); g.connect(actx.destination); src.start(); prev = src;
     melHead = { t0: actx.currentTime + (actx.outputLatency || 0), dur: b.duration, line: melLine }; src.onended = () => { if (prev === src && melHead) melHead.dur = 0; };
@@ -2875,7 +2897,7 @@ void main() {
     const d = SCORE.build(text, o); if (d.pat) { defPat = d.pat; drawSeq(); }
     lastArr = d.arr || []; drawArr(); $('seqNoRave').hidden = lastArr.some(isRave);
     const sung = new Set(d.subs.filter(x => x.li !== undefined).map(x => x.li)).size;
-    $('stats').textContent = `${lines.lang === 'no' ? 'Norsk' : 'Engelsk'} uttale · ${lines.reduce((a, l) => a + l.n, 0)} stavelser · ca. ${fmt(d.dur)} · variant ${seed + 1}${d.bpm && o.style !== 'koral' ? ' · ' + d.bpm + ' slag/min' : ''}${sung < lines.length ? ' · synger ' + sung + ' av ' + lines.length + ' linjer (teksten er for lang for ett stykke)' : ''}`;
+    $('stats').textContent = `${lines.lang === 'no' ? 'Norsk' : 'Engelsk'} uttale · ${lines.reduce((a, l) => a + l.n, 0)} stavelser · ca. ${fmt(d.dur)} · variant ${seed + 1}${d.bpm && o.style !== 'koral' ? ' · ' + d.bpm + ' slag/min' : ''}${sung < lines.length ? ' · synger ' + sung + ' av ' + lines.length + ' linjer (' + (o.arr ? 'arrangementet bruker ikke alle' : 'teksten er for lang for ett stykke') + ')' : ''}`;
     return d;
   }
   // slow: brukeren skriver, så vent litt lenger før lyden regnes ut på nytt
@@ -2906,7 +2928,7 @@ void main() {
     { const cc = SCORE.parseChords(chordStr()), pc = cc ? cc[0].pc : 2, min = cc ? cc[0].min : true, N = min ? ['c', 'ciss', 'd', 'ess', 'e', 'f', 'fiss', 'g', 'giss', 'a', 'b', 'h'] : ['C', 'Dess', 'D', 'Ess', 'E', 'F', 'Fiss', 'G', 'Ass', 'A', 'B', 'H'];
       for (const o of $('key').options) o.textContent = N[((pc + +o.value) % 12 + 12) % 12] + (min ? '-moll' : '-dur'); }
     drawSeq();
-    $('chordNote').textContent = MAJ[$('chordSel').value] ? 'Koral, rave, bass og syrelinje går i dur.' : !own ? '' : ok ? `Synger ${ok.length} akkorder i både koral og rave. De flyttes med valgt toneart.` : 'Kjenner ikke igjen akkordene. Skriv dem med mellomrom, for eksempel «Dm B F C». B betyr b, H betyr h, og m gir moll.';
+    $('chordNote').textContent = MAJ[$('chordSel').value] ? 'Koral, rave, bass og syrelinje går i dur.' : !own ? '' : ok ? `Synger ${ok.length === 1 ? 'én akkord' : ok.length + ' akkorder'} i både koral og rave. De flyttes med valgt toneart.` : 'Kjenner ikke igjen akkordene. Skriv dem med mellomrom, for eksempel «Dm B F C». B betyr b, H betyr h, og m gir moll.';
   };
   { const v = store.get('akkordvalg'); if (v !== null && [...$('chordSel').options].some(o => o.value === v)) $('chordSel').value = v; $('chordTxt').value = store.get('akkorder') || 'Dm B F C'; }
   $('chordSel').onchange = () => { store.set('akkordvalg', $('chordSel').value); chordShow(); changed(); };
@@ -2968,7 +2990,7 @@ void main() {
   const seqOwn = () => { if (!seqOk()) { const P = curPat(); for (const [k] of ROWS) SEQ[k] = P[k].slice(); SEQ.fill = P.fill !== false; SEQ.on = true; } };
   const seqSave = () => { store.set('trommer', JSON.stringify(SEQ)); drawSeq(); changed(); };
   function seqEdit(r, st) {
-    { const sty = $('style').value, has = sty === 'eget' && ARRS.length ? ARRS.some(isRave) : sty === 'full' || sty === 'rave' || lastArr.some(isRave); if (!has) { raveSnap = { style: sty, arrs: JSON.stringify(ARRS) }; addRave(); $('seqAdded').hidden = false; } }
+    { const sty = $('style').value, has = sty === 'eget' && ARRS.length ? ARRS.some(isRave) : sty === 'full' || sty === 'rave' || lastArr.some(isRave); if (!has) { const sn = { style: sty, arrs: JSON.stringify(ARRS) }; addRave(); raveSnap = sn; $('seqAdded').hidden = false; } }
     seqOwn(); SEQ[r][st] = r === 'b' || r === 'a' ? (SEQ[r][st] + 1) % 6 : SEQ[r][st] ? 0 : 1;
     if (r === 'o' && SEQ.o[st]) SEQ.h[st] = 0; if (r === 'h' && SEQ.h[st]) SEQ.o[st] = 0;   // åpen og lukket hi-hat på samme trinn utelukker hverandre
     seqSave();
@@ -2979,7 +3001,7 @@ void main() {
   $('seqFill').onchange = () => { seqOwn(); SEQ.fill = $('seqFill').checked; seqSave(); };
   // hør fire takter av mønsteret uten sang, fra den delen der også syrelinjen spiller
   $('seqPlay').onclick = async () => {
-    if (busy) return;
+    if (busy && busyMode !== 'keep') return;
     AC();
     actx.resume(); if (playing) pause();
     const o = opts(), sc = SCORE.build('la la la la', { style: 'rave', lang: 'en', seed, tr: o.tr, bpm: o.bpm, prog: o.prog, chords: o.chords, seq: o.seq });
@@ -2987,7 +3009,7 @@ void main() {
     const a = Math.floor(sc.hot * SR), n = Math.max(1, Math.min(r.L.length - a, Math.floor(4 * 240 / sc.bpm * SR))), buf = actx.createBuffer(2, n, SR);
     for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch), dr = ch ? r.R : r.L; for (let i = 0; i < n; i++) d[i] = Math.tanh((dr[a + i] * MIXS.drum + r.bass[a + i] * MIXS.bass + r.acid[a + i] * MIXS.acid) * 1.1); }
     if (prev) try { prev.stop(); } catch (e) {}
-    const g = actx.createGain(), src = actx.createBufferSource(); g.gain.value = .8; src.buffer = buf; src.connect(g); g.connect(actx.destination); src.start(); prev = src;
+    const g = actx.createGain(), src = actx.createBufferSource(); g.gain.value = .8; src.buffer = buf; src.connect(g); g.connect(actx.destination); src.start(); prev = src; melHead = null;
     seqPrev = { t0: actx.currentTime + (actx.outputLatency || 0), dur: n / SR, s16: 15 / sc.bpm }; src.onended = () => { if (prev === src) seqPrev = null; };
   };
   buildSeq();
@@ -2995,14 +3017,17 @@ void main() {
   // ── arrangement: delene i rekkefølge. Ferdige oppsett vises som de blir; første endring gjør oppsettet til brukerens eget.
   const ATYPE = { koral: 'Koral', vending: 'Vending (oppbygging)', rave: 'Rave', ravex: 'Rave med syrelinje', brudd: 'Brudd med hakking', slutt: 'Sluttakkord' }, hasLines = k => k === 'koral' || k === 'rave' || k === 'ravex';
   // trommefanen sier fra når stykket ikke har noen ravedel, og kan legge til en
+  const raveForget = () => { raveSnap = null; $('seqAdded').hidden = true; };
+  $('style').addEventListener('change', raveForget);
   function addRave() {
     if ($('style').value === 'eget' && ARRS.length) arrEdit(A => A.splice(A.length && A[A.length - 1].k === 'slutt' ? A.length - 1 : A.length, 0, { k: 'rave', n: 2 }));
-    else { $('style').value = 'full'; store.set('style', 'full'); changed(); }
+    else { raveForget(); $('style').value = 'full'; store.set('style', 'full'); changed(); }
   }
   $('seqAddRave').onclick = () => { addRave(); $('seqPlay').focus(); };
   $('seqUndoRave').onclick = () => { if (raveSnap) { ARRS = JSON.parse(raveSnap.arrs); store.set('arrangement', raveSnap.arrs); $('style').value = raveSnap.style; store.set('style', raveSnap.style); raveSnap = null; changed(); } $('seqAdded').hidden = true; $('seqPlay').focus(); };
   const curArr = () => $('style').value === 'eget' && ARRS.length ? ARRS : lastArr;
   function arrEdit(f) {
+    raveForget();
     if ($('style').value !== 'eget' || !ARRS.length) { ARRS = lastArr.map(b => ({ ...b })); $('style').value = 'eget'; store.set('style', 'eget'); }
     f(ARRS); if (!ARRS.length) ARRS.push({ k: 'koral', n: 1 });
     store.set('arrangement', JSON.stringify(ARRS)); changed();
@@ -3017,9 +3042,9 @@ void main() {
     A.forEach((b, i) => {
       const row = mk('div', 'arow'), ty = mk('select'); row.append(mk('span', 'num', String(i + 1)));
       for (const k in ATYPE) { const o = mk('option', '', ATYPE[k]); o.value = k; ty.append(o); } ty.value = b.k; ty.setAttribute('aria-label', `Del ${i + 1}`);
-      ty.onchange = () => arrEdit(a => { a[i].k = ty.value; if (hasLines(ty.value) && !a[i].n) a[i].n = 2; }); row.append(ty);
+      ty.onchange = () => arrEdit(a => { a[i].k = ty.value; if (hasLines(ty.value)) { if (!a[i].n) a[i].n = 2; } else delete a[i].from; }); row.append(ty);
       if (hasLines(b.k)) {
-        const ln = mk('label', '', 'Linjer '), n = mk('input'); n.type = 'number'; n.min = 1; n.max = 12; n.value = b.n || 1; n.onchange = () => arrEdit(a => { a[i].n = clamp(Math.round(+n.value) || 1, 1, 12); }); ln.append(n); row.append(ln);
+        const ln = mk('label', '', 'Linjer '), n = mk('input'); n.type = 'number'; n.min = 1; n.max = 40; n.value = b.n || 1; n.onchange = () => arrEdit(a => { a[i].n = clamp(Math.round(+n.value) || 1, 1, 40); }); ln.append(n); row.append(ln);
         const fl = mk('label', '', 'Starter på '), f = mk('select'), o0 = mk('option', '', 'neste linje'); o0.value = ''; f.append(o0);
         curLines.forEach((L, k) => { const o = mk('option', '', `linje ${k + 1}: ${L.text.slice(0, 22)}`); o.value = k + 1; f.append(o); });
         f.value = b.from && b.from <= curLines.length ? b.from : ''; f.onchange = () => arrEdit(a => { if (f.value) a[i].from = +f.value; else delete a[i].from; }); fl.append(f); row.append(fl);
@@ -3034,9 +3059,9 @@ void main() {
       const els = [...root.children[clamp(foc.row, 0, root.children.length - 1)].querySelectorAll(SEL)], e = foc.ctl < 0 ? els[els.length + foc.ctl] : els[foc.ctl];
       (e && !e.disabled ? e : els[0]).focus({ preventScroll: true });
     }
-    $('arrNote').textContent = own ? 'Eget arrangement.' : 'Viser det ferdige oppsettet. Første endring gjør det til ditt eget.';
+    $('arrNote').textContent = own && ARRS.length ? 'Eget arrangement.' : 'Viser det ferdige oppsettet. Første endring gjør det til ditt eget.';
   }
-  $('arrAddBtn').onclick = () => arrEdit(a => { const k = $('arrAdd').value; if (a.length < 24) a.push(hasLines(k) ? { k, n: 2 } : { k }); });
+  $('arrAddBtn').onclick = () => { if (curArr().length >= 24) { $('arrNote').textContent = 'Et arrangement kan ha 24 deler. Fjern en del for å legge til en ny.'; return; } arrEdit(a => { const k = $('arrAdd').value; if (a.length < 24) a.push(hasLines(k) ? { k, n: 2 } : { k }); }); };
 
   // ── effektbaner: tegn med pekeren, én bane per effekt
   const fcv = $('fxCv'), fxc = fcv.getContext('2d'), FXH = 232, LH = 52, FTOP = 18;
@@ -3364,7 +3389,8 @@ void main() {
   function projSet(p) {
     if (!p || typeof p !== 'object' || p.app !== 'slu-koret') throw new Error('ukjent');
     p = Object.assign({ lang: 'auto', style: 'full', key: '0', choir: '2', chordSel: '' }, p);   // lenker utelater alt som står på standard
-    if (typeof p.navn === 'string' && p.navn.trim()) $('projName').value = p.navn.trim().slice(0, 60);
+    if (typeof p.navn === 'string' && p.navn.trim()) { $('projName').value = p.navn.trim().slice(0, 60); store.set('prosjektnavn', $('projName').value); }
+    undoDrop(); raveForget(); liveDrop();
     const str = (x, n) => typeof x === 'string' ? x.slice(0, n) : '', num = (x, a, b, d) => typeof x === 'number' && Number.isFinite(x) ? clamp(x, a, b) : typeof x === 'string' && x.trim() !== '' && Number.isFinite(+x) ? clamp(+x, a, b) : d;
     const arr4 = (x, a, b, d, int) => [0, 1, 2, 3].map(i => { const v = num(Array.isArray(x) ? x[i] : undefined, a, b, d[i]); return int ? Math.round(v) : v; });
     const opt = (id, v, key) => { if ([...$(id).options].some(o => o.value === String(v))) $(id).value = String(v); store.set(key || id, $(id).value); };
@@ -3379,7 +3405,7 @@ void main() {
     const q = p.seq && typeof p.seq === 'object' ? p.seq : {}; SEQ.on = false;
     if (q.on && ROWS.every(([r]) => Array.isArray(q[r]) && q[r].length === 16)) { for (const [r] of ROWS) SEQ[r] = q[r].map(x => Math.round(num(x, 0, r === 'b' || r === 'a' ? 5 : 1, 0))); SEQ.fill = q.fill !== false; SEQ.on = true; }
     store.set('trommer', JSON.stringify(SEQ));
-    ARRS = Array.isArray(p.arr) ? p.arr.slice(0, 24).filter(b => b && typeof b === 'object' && Object.prototype.hasOwnProperty.call(ATYPE, b.k)).map(b => { const o = { k: b.k }; if (hasLines(b.k)) o.n = Math.round(num(b.n, 1, 12, 2)); if (b.from) o.from = Math.round(num(b.from, 1, 400, 1)); return o; }) : [];
+    ARRS = Array.isArray(p.arr) ? p.arr.slice(0, 24).filter(b => b && typeof b === 'object' && Object.prototype.hasOwnProperty.call(ATYPE, b.k)).map(b => { const o = { k: b.k }; if (hasLines(b.k)) o.n = Math.round(num(b.n, 1, 40, 2)); if (b.from) o.from = Math.round(num(b.from, 1, 400, 1)); return o; }) : [];
     store.set('arrangement', JSON.stringify(ARRS)); opt('style', p.style === 'eget' && !ARRS.length ? 'full' : p.style);
     const m = p.mix && typeof p.mix === 'object' ? p.mix : {}, c = p.char && typeof p.char === 'object' ? p.char : {}, MD = MIX0(), CD = CHAR0();
     Object.assign(MIXS, { lvl: arr4(m.lvl, 0, 1.5, MD.lvl), pan: arr4(m.pan, -1, 1, MD.pan), rev: arr4(m.rev, 0, 2, MD.rev), drum: num(m.drum, 0, 1.5, 1), bass: num(m.bass, 0, 1.5, 1), acid: num(m.acid, 0, 1.5, 1), wet: num(m.wet, 0, 2, 1), master: num(m.master, .3, 1.5, 1) });
@@ -3396,11 +3422,12 @@ void main() {
     for (const name of names) {
       const row = document.createElement('div'), nm = document.createElement('span'), o = document.createElement('button'), d = document.createElement('button'); row.className = 'arow'; nm.className = 'pname'; nm.textContent = name;
       o.type = d.type = 'button'; o.textContent = 'Åpne'; d.textContent = 'Slett'; d.className = 'quiet';
-      o.onclick = () => { try { projSet(lib()[name]); $('projName').value = name; pnote(`Åpnet «${name}». Trykk «Spill» for å høre det.`); } catch (e) { pnote('Kunne ikke åpne prosjektet.'); } };
-      d.onclick = () => { const L2 = lib(); delete L2[name]; store.set('prosjekter', JSON.stringify(L2)); drawLib(); pnote(`Slettet «${name}».`); };
+      o.onclick = () => { try { projSet(lib()[name]); $('projName').value = name; store.set('prosjektnavn', name); pnote(`Åpnet «${name}». Trykk «Spill» for å høre det.`); } catch (e) { pnote('Kunne ikke åpne prosjektet.'); } };
+      d.onclick = () => { if (d.textContent === 'Slett') { d.textContent = 'Slett for godt?'; setTimeout(() => { d.textContent = 'Slett'; }, 4000); return; } const L2 = lib(); delete L2[name]; store.set('prosjekter', JSON.stringify(L2)); drawLib(); pnote(`Slettet «${name}».`); };
       row.append(nm, o, d); root.append(row);
     }
   }
+  { const pn = store.get('prosjektnavn'); if (pn) $('projName').value = pn.slice(0, 60); $('projName').addEventListener('input', () => store.set('prosjektnavn', $('projName').value)); }
   $('projSave').onclick = () => {
     const name = $('projName').value.trim().slice(0, 60) || 'Uten navn', L = lib();
     if (!Object.prototype.hasOwnProperty.call(L, name) && Object.keys(L).length >= 40) return pnote('Du har 40 prosjekter lagret. Slett ett før du lagrer et nytt.');
@@ -3469,6 +3496,7 @@ void main() {
     return new Uint8Array(b.buffer);
   }
   $('stemsBtn').onclick = async () => {
+    if (busy && stems) return pnote('Lyden oppdateres. Prøv igjen om et øyeblikk.');
     if (!stems || busy) return pnote('Trykk «Spill» først, så finnes det lyd å lagre.');
     const ch = [...stems.parts.map(b => [b.getChannelData(0)]), [stems.drum.getChannelData(0), stems.drum.getChannelData(1)], [stems.bass.getChannelData(0)], [stems.acid.getChannelData(0)]], names = ['1-sopran', '2-alt', '3-tenor', '4-bass', '5-trommer', '6-bassynt', '7-syrelinje'];
     if (ch[0][0].length * 16 > 180e6) return pnote('Stykket er for langt til å pakke alle stemmene i én fil. Kort ned arrangementet og prøv igjen.');
@@ -3489,6 +3517,7 @@ void main() {
     for (const k of TABS) { $('tab-' + k).hidden = k !== t; $('tabbtn-' + k).setAttribute('aria-selected', String(k === t)); $('tabbtn-' + k).tabIndex = k === t ? 0 : -1; }
     store.set('fane', t); if (focus) $('tabbtn-' + t).focus(); if (t === 'mel') drawMel(); if (t === 'fx') drawFx(pos);
     if (t !== 'lab') labQuiet();
+    if (t !== 'live' && t !== 'lab' && liveOn) { liveLeave(); if (!init) setBtn(); }
     if (t === 'live' || t === 'lab') { liveShow(); labUI(); if (!init) liveStart().then(() => { if (t === 'lab') labTap(); }, e => { $(t === 'lab' ? 'labRead' : 'liveNote').textContent = 'Lyden kunne ikke startes: ' + (e && e.message); }); }
   }
   TABS.forEach((k, i) => {
