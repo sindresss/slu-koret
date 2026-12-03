@@ -197,7 +197,7 @@
 <main class="wrap">
   <header class="top">
     <h1>SLU-KORET</h1>
-    <button id="ver" type="button" class="link ver" data-ver="47" title="Last siden på nytt">v47</button>
+    <button id="ver" type="button" class="link ver" data-ver="48" title="Last siden på nytt">v48</button>
   </header>
   <div class="stage">
     <canvas id="stage" aria-label="Fire figurer som 3D-modeller, med røret, tungen, leppene og strupen synlig inni mens de synger. Trykk på en figur for å høre den stemmen alene, dra for å dreie modellene."></canvas>
@@ -2791,7 +2791,7 @@ void main() {
     actx.resume(); act.fill(true); komp = true; setFilm(true);
     const dest = actx.createMediaStreamDestination(), stream = new MediaStream([...film.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]), chunks = [];
     graph.shaper.connect(dest);
-    rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8e6, audioBitsPerSecond: 192000 });
+    rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4e6, audioBitsPerSecond: 192000 });
     rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
     rec.onstop = async () => {
       rec = null; try { graph.shaper.disconnect(dest); } catch (e) {} stream.getTracks().forEach(t => t.stop());
@@ -2823,8 +2823,14 @@ void main() {
     $('lrLbl').textContent = 'Ta opp på nytt'; $('lrBtn').classList.remove('rec');
     const len = actx.currentTime - L.t0, ext = m => m.includes('mp4') ? (m.startsWith('audio') ? 'm4a' : 'mp4') : 'webm';
     lrKeep = {}; for (const r of L.recs) if (r.chunks.length) lrKeep[r.kind] = { name: 'slu-koret-live.' + ext(r.mime), blob: new Blob(r.chunks, { type: r.mime.split(';')[0] }) };
+    const mb = b => (b.size / 1e6).toLocaleString('nb-NO', { maximumFractionDigits: b.size < 1e7 ? 1 : 0 }) + ' MB';
     $('lrAud').hidden = !lrKeep.a; $('lrVid').hidden = !lrKeep.v;
-    $('lrNote').textContent = lrKeep.a || lrKeep.v ? `Opptaket er ${fmt(len)} langt. Velg hva du vil lagre${lrKeep.a && lrKeep.v ? ', eller lagre begge' : ''}.` : 'Opptaket ble tomt.';
+    if (lrKeep.a) $('lrAud').textContent = 'Lagre lyd · ' + mb(lrKeep.a.blob);
+    if (lrKeep.v) $('lrVid').textContent = 'Lagre film · ' + mb(lrKeep.v.blob);
+    lrKeep.base = `Opptaket er ${fmt(len)} langt.`;
+    $('lrNote').textContent = lrKeep.a || lrKeep.v ? `${lrKeep.base} Velg hva du vil lagre${lrKeep.a && lrKeep.v ? ', eller lagre begge' : ''}.` : 'Opptaket ble tomt.';
+    const K = lrKeep;
+    if (K.a) K.a.blob.arrayBuffer().then(b => actx.decodeAudioData(b)).then(d => { if (lrKeep === K && d.duration < len - 2) { K.base += ` Men lydfila ble bare ${fmt(d.duration)} lang.`; $('lrNote').textContent = K.base; } }).catch(() => {});
   }
   $('lrBtn').onclick = async () => {
     if (lrec) return lrStop();
@@ -2836,13 +2842,13 @@ void main() {
     const tracks = [...dest.stream.getTracks()], recs = [];
     const mk = (kind, mime, stream, o) => { const r = new MediaRecorder(stream, { mimeType: mime, ...o }); r.kind = kind; r.mime = mime; r.chunks = []; r.ondataavailable = e => { if (e.data.size) r.chunks.push(e.data); }; r.onstop = () => { r.done = true; if (lrec && lrec.recs.every(x => x.done)) lrDone(); }; recs.push(r); };
     if (lrAm) mk('a', lrAm, new MediaStream(dest.stream.getAudioTracks()), { audioBitsPerSecond: 192000 });
-    if (lrVm) { keepPos($('lrBtn'), () => setFilm(true)); const vt = film.captureStream(30).getVideoTracks(); tracks.push(...vt); mk('v', lrVm, new MediaStream([...vt, ...dest.stream.getAudioTracks()]), { videoBitsPerSecond: 3.5e6, audioBitsPerSecond: 192000 }); }
+    if (lrVm) { keepPos($('lrBtn'), () => setFilm(true)); const vt = film.captureStream(30).getVideoTracks(); tracks.push(...vt); mk('v', lrVm, new MediaStream([...vt, ...dest.stream.getAudioTracks()]), { videoBitsPerSecond: 2e6, audioBitsPerSecond: 192000 }); }
     liveSub = null; sylI = 0; liveShow(); lrKeep = null; $('lrAud').hidden = $('lrVid').hidden = true;
     lrec = { recs, dest, tracks, film: !!lrVm, t0: ctx.currentTime, tick: setInterval(() => { if (!lrec) return; const s = actx.currentTime - lrec.t0; $('lrLbl').textContent = 'Stopp opptak ' + fmt(s); if (s > 600) lrStop(); }, 250) };
     recs.forEach(r => r.start(1000)); setBtn(); $('lrLbl').textContent = 'Stopp opptak 0:00'; $('lrBtn').classList.add('rec');
     $('lrNote').textContent = 'Tar opp. Spill på tangentene, og trykk «Stopp opptak» når du er ferdig. Teksten starter forfra.';
   };
-  const lrSave = async k => { const f = lrKeep && lrKeep[k]; if (!f) return; try { await saveFile(f.name, f.blob); $('lrNote').textContent = 'Lagret som ' + f.name + '.'; } catch (e) { $('lrNote').textContent = e && e.code === 'declined' ? 'Lagring avbrutt.' : 'Kunne ikke lagre filen her.'; } };
+  const lrSave = async k => { const f = lrKeep && lrKeep[k]; if (!f) return; try { await saveFile(f.name, f.blob); $('lrNote').textContent = 'Lagret som ' + f.name + '. ' + lrKeep.base; } catch (e) { $('lrNote').textContent = (e && e.code === 'declined' ? 'Lagring avbrutt. ' : 'Kunne ikke lagre filen her. ') + lrKeep.base; } };
   $('lrAud').onclick = () => lrSave('a'); $('lrVid').onclick = () => lrSave('v');
 
   // ── melodi per linje: kolonner er stavelser, rader er trinn i skalaen over og under akkordtonen
