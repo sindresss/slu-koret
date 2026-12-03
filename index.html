@@ -266,7 +266,7 @@
 
   <section class="tab" id="tab-seq" role="tabpanel" aria-labelledby="tabbtn-seq" hidden>
     <p class="what">Én takt i ravedelen. Trykk på en rute for å slå et slag av eller på.</p>
-    <p class="hint norave" id="seqNoRave" hidden>Stykket har ingen ravedel nå. <button id="seqAddRave" type="button" class="quiet">Legg til ravedel</button></p>
+    <p class="hint norave" id="seqNoRave" hidden>Stykket har ingen ravedel nå. Den legges til når du endrer mønsteret. <button id="seqAddRave" type="button" class="quiet">Legg til ravedel</button></p>
     <div class="seqwrap"><div class="seq" id="seq"></div></div>
     <div class="row gap">
       <button id="seqPlay" type="button">Hør mønsteret</button>
@@ -278,7 +278,7 @@
   </section>
 
   <section class="tab" id="tab-mel" role="tabpanel" aria-labelledby="tabbtn-mel" hidden>
-    <p class="what">Velg tempo og akkorder, og tegn melodien: én tone per stavelse.</p>
+    <p class="what">Velg tempo og akkorder, og tegn melodien: én tone per stavelse. 0 følger akkorden, slik koret synger av seg selv.</p>
     <div class="opts">
       <label class="sl tempo"><span>Tempo</span><output id="bpmOut"></output><input id="bpm" type="range" min="90" max="180" step="1"></label>
       <button id="bpmAuto" type="button" class="quiet">Automatisk tempo</button>
@@ -2367,7 +2367,7 @@ void main() {
     draw(t, now, dt);
     fx.globalCompositeOperation = 'source-over'; fx.textBaseline = 'alphabetic'; fx.textAlign = 'left';
     sp(7); fx.font = "400 17px 'Michroma', sans-serif"; fx.fillStyle = '#4fd8ff'; fx.fillText('SLU-KORET', 28, 40);
-    sp(3); fx.font = `500 12px ${FONT}`; fx.fillStyle = hot ? '#ff3d7f' : '#ffc857'; fx.fillText(secName, 1252 - fx.measureText(secName).width, 40);
+    sp(3); fx.font = `500 12px ${FONT}`; fx.fillStyle = hot ? '#ff3d7f' : '#ffc857'; { const nm = score && score.sections.length > 1 ? secLab(secName) : ''; fx.fillText(nm, 1252 - fx.measureText(nm).width, 40); }
     if (curSub && score) {
       const words = curSub.raw ? [curSub.raw] : (score.lines[curSub.li] || { words: [] }).words.map(w => w.w.toUpperCase());
       let ws, gap, tot;
@@ -2403,7 +2403,6 @@ void main() {
       g.fillStyle = hot ? 'rgba(255,61,127,.07)' : i % 2 ? 'rgba(79,216,255,.03)' : 'rgba(79,216,255,.06)'; g.fillRect(x0, 0, x1 - x0, TLH);
       g.fillStyle = 'rgba(23,56,76,1)'; g.fillRect(x0, 0, 1, TLH);
       g.font = `500 9px ${FONT}`; g.fillStyle = hot ? '#ff3d7f' : '#ffc857';
-      if (x1 - x0 > 46) g.fillText(s.name, x0 + 6, 12);
     });
     if (stems) {
       g.fillStyle = 'rgba(212,238,251,.16)';
@@ -2432,6 +2431,7 @@ void main() {
 
   // ── undertekst, del og tid
   let subI = -2, secName = '', seekAt = 0;
+  const secLab = s => s.replace(/^[IVX]+ · /, '');
   function hud(t) {
     if (!score) return;
     let i = -1; for (let k = 0; k < score.subs.length && score.subs[k].t <= t + .02; k++) i = k;
@@ -2767,7 +2767,7 @@ void main() {
     if (!seqBuilt) return;
     const P = curPat();
     for (const c of seqCells) { const v = P[c.r][c.st]; c.el.setAttribute('aria-pressed', v ? 'true' : 'false'); c.el.textContent = c.r === 'b' || c.r === 'a' ? NOTE5[v] || '' : ''; }
-    $('seqFill').checked = P.fill !== false; $('seqNote').textContent = seqOk() ? 'Eget mønster.' : 'Viser det automatiske mønsteret. Første trykk gjør det til ditt eget.';
+    $('seqFill').checked = P.fill !== false; $('seqNote').textContent = (seqOk() ? 'Eget mønster.' : 'Viser det automatiske mønsteret. Første trykk gjør det til ditt eget.') + seqMsg;
   }
   // en linje glir bortover rutenettet i takt med det som spilles (ravedelen i stykket, eller «Hør mønsteret»), og trinnet under den markeres
   function seqTick(t) {
@@ -2828,13 +2828,19 @@ void main() {
   };
   mcv.onfocus = mcv.onblur = () => drawMel();
   mcv.onpointermove = e => { if (e.buttons & 1 || e.pointerType !== 'mouse' && e.pressure > 0) melPaint(e); };
+  function undoable(btn, snap, restore) {
+    const s = JSON.stringify(snap()); let u = btn.nextElementSibling;
+    if (!u || !u.classList.contains('undo')) { u = document.createElement('button'); u.type = 'button'; u.className = 'quiet undo'; u.textContent = 'Angre'; btn.after(u); }
+    u.hidden = false; u.onclick = () => { restore(JSON.parse(s)); u.hidden = true; btn.focus(); };
+  }
+  const refill = (o, p) => { for (const k of Object.keys(o)) delete o[k]; Object.assign(o, p); };
   const melShape = f => { const L = curLines[melLine]; if (L) { const n = sylsOf(L).length; setMel(Array.from({ length: n }, (_, k) => clamp(Math.round(f(k, n)), -3, 6))); } };
   $('melFlat').onclick = () => melShape(() => 0);
   $('melArc').onclick = () => melShape((k, n) => 4 * Math.sin(Math.PI * k / Math.max(1, n - 1)));
   $('melUp').onclick = () => melShape(k => k);
   $('melDown').onclick = () => melShape((k, n) => Math.min(6, n - 1 - k));
   $('melRnd').onclick = () => { let v = 1; melShape(() => (v = clamp(v + Math.round(Math.random() * 4 - 2), -2, 5))); };
-  $('melClear').onclick = () => { for (const k of Object.keys(MELO)) delete MELO[k]; setMel(null); };
+  $('melClear').onclick = () => { undoable($('melClear'), () => MELO, p => { refill(MELO, p); store.set('melodi', JSON.stringify(MELO)); changed(); drawMel(); }); for (const k of Object.keys(MELO)) delete MELO[k]; setMel(null); };
   $('melPrev').onclick = () => { melLine = Math.max(0, melLine - 1); drawMel(); };
   $('melNext').onclick = () => { melLine = Math.min(Math.max(0, curLines.length - 1), melLine + 1); drawMel(); };
   // hør linjen alene med tenoren, slik melodien er tegnet
@@ -2925,12 +2931,12 @@ void main() {
     sub(d, 'Sum');
     slider(d, 'Romklang i alt', 0, 2, .02, MIXS, 'wet', null, pct, mixLive); slider(d, 'Hovednivå', .3, 1.5, .01, MIXS, 'master', null, pct, mixLive);
   }
-  $('mixReset').onclick = () => { Object.assign(MIXS, MIX0()); Object.assign(CHAR, CHAR0()); buildStrips(); charCh(); mixLive(); };
+  $('mixReset').onclick = () => { undoable($('mixReset'), () => ({ m: MIXS, c: CHAR }), p => { Object.assign(MIXS, p.m); Object.assign(CHAR, p.c); buildStrips(); charCh(); mixLive(); }); Object.assign(MIXS, MIX0()); Object.assign(CHAR, CHAR0()); buildStrips(); charCh(); mixLive(); };
   buildStrips();
 
   // ── tromme- og bass-sequencer: én takt i 16 trinn. Viser det automatiske mønsteret til brukeren gjør det til sitt eget.
   const ROWS = [['k', 'Stortromme', '#ff3d7f'], ['s', 'Skarptromme', '#ffc857'], ['h', 'Hi-hat', '#4fd8ff'], ['o', 'Åpen hi-hat', '#9fe8ff'], ['b', 'Bass', '#86ff6a'], ['a', 'Syrelinje', '#c58bff']], NOTE5 = ['', '1', '3', '5', '7', '8'];
-  let seqCells = [], seqCol = -1, seqPrev = null, seqHead = null;
+  let seqCells = [], seqCol = -1, seqPrev = null, seqHead = null, seqMsg = '';
   const curPat = () => seqOk() ? SEQ : defPat || (defPat = SCORE.build('la la la la', { style: 'rave', lang: 'en', seed }).pat);
   function buildSeq() {
     const root = $('seq'); root.textContent = ''; seqCells = [];
@@ -2949,12 +2955,14 @@ void main() {
   const seqOwn = () => { if (!seqOk()) { const P = curPat(); for (const [k] of ROWS) SEQ[k] = P[k].slice(); SEQ.fill = P.fill !== false; SEQ.on = true; } };
   const seqSave = () => { store.set('trommer', JSON.stringify(SEQ)); drawSeq(); changed(); };
   function seqEdit(r, st) {
+    { const sty = $('style').value, has = sty === 'eget' && ARRS.length ? ARRS.some(isRave) : sty === 'full' || sty === 'rave' || lastArr.some(isRave); if (!has) { addRave(); seqMsg = ' Ravedel lagt til i stykket, så mønsteret høres.'; } }
     seqOwn(); SEQ[r][st] = r === 'b' || r === 'a' ? (SEQ[r][st] + 1) % 6 : SEQ[r][st] ? 0 : 1;
     if (r === 'o' && SEQ.o[st]) SEQ.h[st] = 0; if (r === 'h' && SEQ.h[st]) SEQ.o[st] = 0;   // åpen og lukket hi-hat på samme trinn utelukker hverandre
     seqSave();
   }
-  $('seqAuto').onclick = () => { SEQ.on = false; seqSave(); };
-  $('seqClear').onclick = () => { seqOwn(); for (const [k] of ROWS) SEQ[k].fill(0); seqSave(); };
+  const seqUndo = b => undoable(b, () => SEQ, p => { refill(SEQ, p); seqSave(); });
+  $('seqAuto').onclick = () => { if (seqOk()) seqUndo($('seqAuto')); SEQ.on = false; seqMsg = ''; seqSave(); };
+  $('seqClear').onclick = () => { seqUndo($('seqClear')); seqOwn(); for (const [k] of ROWS) SEQ[k].fill(0); seqSave(); };
   $('seqFill').onchange = () => { seqOwn(); SEQ.fill = $('seqFill').checked; seqSave(); };
   // hør fire takter av mønsteret uten sang, fra den delen der også syrelinjen spiller
   $('seqPlay').onclick = async () => {
@@ -2974,11 +2982,11 @@ void main() {
   // ── arrangement: delene i rekkefølge. Ferdige oppsett vises som de blir; første endring gjør oppsettet til brukerens eget.
   const ATYPE = { koral: 'Koral', vending: 'Vending (oppbygging)', rave: 'Rave', ravex: 'Rave med syrelinje', brudd: 'Brudd med hakking', slutt: 'Sluttakkord' }, hasLines = k => k === 'koral' || k === 'rave' || k === 'ravex';
   // trommefanen sier fra når stykket ikke har noen ravedel, og kan legge til en
-  $('seqAddRave').onclick = () => {
+  function addRave() {
     if ($('style').value === 'eget' && ARRS.length) arrEdit(A => A.splice(A.length && A[A.length - 1].k === 'slutt' ? A.length - 1 : A.length, 0, { k: 'rave', n: 2 }));
     else { $('style').value = 'full'; store.set('style', 'full'); changed(); }
-    $('seqPlay').focus();
-  };
+  }
+  $('seqAddRave').onclick = () => { addRave(); $('seqPlay').focus(); };
   const curArr = () => $('style').value === 'eget' && ARRS.length ? ARRS : lastArr;
   function arrEdit(f) {
     if ($('style').value !== 'eget' || !ARRS.length) { ARRS = lastArr.map(b => ({ ...b })); $('style').value = 'eget'; store.set('style', 'eget'); }
@@ -3028,7 +3036,7 @@ void main() {
       fxc.globalAlpha = 1; fxc.fillStyle = '#d4eefb'; fxc.textAlign = 'left'; fxc.fillText(name.toUpperCase(), 8, y0 + 10);
     });
     fxc.strokeStyle = '#17384c'; fxc.fillStyle = '#6c8fa3'; fxc.textAlign = 'left';
-    for (const sct of score.sections) { const x = Math.round(sct.t / score.dur * w) + .5; fxc.beginPath(); fxc.moveTo(x, 0); fxc.lineTo(x, FXH); fxc.stroke(); fxc.fillText(sct.name, x + 5, 8); }
+    for (const sct of score.sections) { const x = Math.round(sct.t / score.dur * w) + .5; fxc.beginPath(); fxc.moveTo(x, 0); fxc.lineTo(x, FXH); fxc.stroke(); if (score.sections.length > 1) fxc.fillText(secLab(sct.name), x + 5, 8); }
     if (t !== undefined) { fxc.fillStyle = '#d4eefb'; fxc.fillRect(t / score.dur * w, FTOP, 1.5, FXH - FTOP); }
     if (document.activeElement === fcv) { fxc.strokeStyle = '#ffc857'; fxc.lineWidth = 1.5; fxc.strokeRect(fxKey.i / NBIN * w + .5, FTOP + fxKey.lane * (LH + 2) + .5, Math.max(4, w / NBIN), LH - 1); fxc.lineWidth = 1; }
   }
@@ -3056,7 +3064,8 @@ void main() {
   fcv.onfocus = fcv.onblur = () => drawFx(pos);
   fcv.onpointermove = e => { if (fxLast && (e.buttons & 1 || e.pointerType !== 'mouse')) fxPaint(e); };
   fcv.onpointerup = fcv.onpointercancel = () => { fxLast = null; store.set('effekter', JSON.stringify(FX)); };
-  $('fxClear').onclick = () => { for (const [k] of LANES) FX[k].fill(0); store.set('effekter', JSON.stringify(FX)); drawFx(pos); if (playing && graph) fxSchedule(actx, graph, actx.currentTime + .02, clamp(actx.currentTime - t0, 0, score.dur)); };
+  const fxApply = () => { store.set('effekter', JSON.stringify(FX)); drawFx(pos); if (playing && graph) fxSchedule(actx, graph, actx.currentTime + .02, clamp(actx.currentTime - t0, 0, score.dur)); };
+  $('fxClear').onclick = () => { undoable($('fxClear'), () => FX, p => { for (const [k] of LANES) FX[k] = p[k]; fxApply(); }); for (const [k] of LANES) FX[k].fill(0); fxApply(); };
   addEventListener('resize', () => drawFx(pos));
 
   // ── spill koret selv: tangenter, tastatur eller MIDI → sanntidsmotoren (src/live.js) → samme miks som stykket
