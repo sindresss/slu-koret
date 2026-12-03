@@ -179,9 +179,14 @@
     .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; border-bottom: 0; }
     .tabs button { padding: 11px 2px; font-size: 11px; letter-spacing: .06em; border-bottom: 1px solid var(--line); }
     .tabs button[aria-selected="true"] { border-color: var(--cyan); }
-    .who .lab { display: none; } .who { gap: 5px; } .who .chip { padding: 7px 7px; letter-spacing: .1em; } .who .chip i { margin-right: 5px; }
+    .who .lab { display: none; } .who { gap: 4px; } .who .chip { padding: 7px 5px; font-size: 10px; letter-spacing: .04em; } .who .chip i { margin-right: 4px; }
+    /* trommerutenettet: alle 16 trinn får plass i bredden, med korte radnavn */
+    .seq { grid-template-columns: 50px repeat(16, minmax(0, 1fr)); gap: 2px; min-width: 0; }
+    .seq .rl { font-size: 9px; letter-spacing: .04em; overflow: hidden; } .seq .rl i { margin-right: 4px; }
+    .seq .cell { height: 36px; font-size: 10px; min-width: 0; } .seq .num { font-size: 9px; }
     .who .hint { flex-basis: 100%; margin-left: 0; }
   }
+  @media (hover: none) and (pointer: coarse) { .kb { display: none !important; } }
   @media (prefers-reduced-motion: reduce) { .subs.hot b { animation: none; } }
 </style>
 <main class="wrap">
@@ -321,6 +326,7 @@
       <label>Ny del <select id="arrAdd"><option value="koral">Koral</option><option value="vending">Vending (oppbygging)</option><option value="rave" selected>Rave</option><option value="ravex">Rave med syrelinje</option><option value="brudd">Brudd med hakking</option><option value="slutt">Sluttakkord</option></select></label>
       <button id="arrAddBtn" type="button">Legg til del</button>
       <span class="hint" id="arrNote" role="status"></span>
+      <button id="arrBack" type="button" class="quiet" hidden>Hent tilbake det forrige egne</button>
     </div>
   </section>
 
@@ -331,11 +337,11 @@
   </section>
 
   <section class="tab" id="tab-live" role="tabpanel" aria-labelledby="tabbtn-live" hidden>
-    <p class="what">Spill koret med tangentene, bokstavtastene eller et MIDI-keyboard.</p>
+    <p class="what">Spill koret med tangentene<span class="kb">, bokstavtastene</span> eller et MIDI-keyboard.</p>
     <div class="opts">
       <label>Hva synges <select id="liveWhat"><option value="tekst">Teksten, én stavelse per tone</option><option value="vokal">En vokal</option></select></label>
       <label>Hvordan <select id="liveWho"><option value="kor">Hele koret i harmoni på hver tone</option><option value="en">Én sanger per tone</option></select></label>
-      <div class="octs"><span class="lab">Tastene spiller</span><button id="octDown" type="button" class="quiet sq" aria-label="En oktav ned">−</button><output id="octOut"></output><button id="octUp" type="button" class="quiet sq" aria-label="En oktav opp">+</button></div>
+      <div class="octs kb"><span class="lab">Tastene spiller</span><button id="octDown" type="button" class="quiet sq" aria-label="En oktav ned">−</button><output id="octOut"></output><button id="octUp" type="button" class="quiet sq" aria-label="En oktav opp">+</button></div>
     </div>
     <div class="row" id="sylRow"><button id="sylReset" type="button" class="quiet">Start teksten forfra</button><span class="hint" id="liveNext"></span></div>
     <div class="row" id="vowRow" hidden>
@@ -2978,7 +2984,7 @@ void main() {
     root.append(document.createElement('span'));
     for (let st = 0; st < 16; st++) { const n = document.createElement('span'); n.className = 'num'; n.textContent = st % 4 ? '·' : st / 4 + 1; root.append(n); }
     for (const [r, name, colour] of ROWS) {
-      const l = document.createElement('span'); l.className = 'rl'; l.style.setProperty('--c', colour); l.append(document.createElement('i'), name); root.append(l);
+      const l = document.createElement('span'); l.className = 'rl'; l.style.setProperty('--c', colour); { const w = document.createElement('span'), s = document.createElement('span'); w.className = 'wide'; w.textContent = name; s.className = 'narrow'; s.textContent = { k: 'Stor', s: 'Skarp', h: 'Hi-hat', o: 'Åpen', b: 'Bass', a: 'Syre' }[r]; l.append(document.createElement('i'), w, s); } root.append(l);
       for (let st = 0; st < 16; st++) {
         const el = document.createElement('button'); el.type = 'button'; el.className = 'cell' + (st % 4 ? '' : ' beat'); el.style.setProperty('--c', colour); el.setAttribute('aria-label', `${name}, trinn ${st + 1}`);
         el.onclick = () => seqEdit(r, st); root.append(el); seqCells.push({ el, r, st });
@@ -3026,9 +3032,11 @@ void main() {
   $('seqAddRave').onclick = () => { addRave(); $('seqPlay').focus(); };
   $('seqUndoRave').onclick = () => { if (raveSnap) { ARRS = JSON.parse(raveSnap.arrs); store.set('arrangement', raveSnap.arrs); $('style').value = raveSnap.style; store.set('style', raveSnap.style); raveSnap = null; changed(); } $('seqAdded').hidden = true; $('seqPlay').focus(); };
   const curArr = () => $('style').value === 'eget' && ARRS.length ? ARRS : lastArr;
+  let arrOld = null;
+  $('arrBack').onclick = () => { if (arrOld) { ARRS = JSON.parse(arrOld); arrOld = null; store.set('arrangement', JSON.stringify(ARRS)); $('style').value = 'eget'; store.set('style', 'eget'); raveForget(); changed(); } $('arrBack').hidden = true; $('arrAddBtn').focus(); };
   function arrEdit(f) {
     raveForget();
-    if ($('style').value !== 'eget' || !ARRS.length) { ARRS = lastArr.map(b => ({ ...b })); $('style').value = 'eget'; store.set('style', 'eget'); }
+    if ($('style').value !== 'eget' || !ARRS.length) { if (ARRS.length) { arrOld = JSON.stringify(ARRS); $('arrBack').hidden = false; } ARRS = lastArr.map(b => ({ ...b })); $('style').value = 'eget'; store.set('style', 'eget'); }
     f(ARRS); if (!ARRS.length) ARRS.push({ k: 'koral', n: 1 });
     store.set('arrangement', JSON.stringify(ARRS)); changed();
   }
@@ -3212,7 +3220,7 @@ void main() {
     drawKeys();
   }
   function drawKeys() {
-    const on = new Set(held.values()), b0 = baseM();
+    const on = new Set(held.values()), b0 = matchMedia('(hover: none) and (pointer: coarse)').matches ? 1e9 : baseM();   // uten tastatur vises ikke bokstavene
     for (let m = M0; m <= M1; m++) { const el = keyEl[m]; if (!el) continue; el.classList.toggle('on', on.has(m)); const k = m - b0; el.firstChild.textContent = k >= 0 && k < KLAB.length ? KLAB[k] : m % 12 === 0 ? 'C' + (Math.floor(m / 12) - 1) : ''; }
     $('octOut').textContent = 'Oktav ' + (4 + liveOct);
   }
@@ -3390,7 +3398,7 @@ void main() {
     if (!p || typeof p !== 'object' || p.app !== 'slu-koret') throw new Error('ukjent');
     p = Object.assign({ lang: 'auto', style: 'full', key: '0', choir: '2', chordSel: '' }, p);   // lenker utelater alt som står på standard
     if (typeof p.navn === 'string' && p.navn.trim()) { $('projName').value = p.navn.trim().slice(0, 60); store.set('prosjektnavn', $('projName').value); }
-    undoDrop(); raveForget(); liveDrop();
+    undoDrop(); raveForget(); liveDrop(); arrOld = null; $('arrBack').hidden = true;
     const str = (x, n) => typeof x === 'string' ? x.slice(0, n) : '', num = (x, a, b, d) => typeof x === 'number' && Number.isFinite(x) ? clamp(x, a, b) : typeof x === 'string' && x.trim() !== '' && Number.isFinite(+x) ? clamp(+x, a, b) : d;
     const arr4 = (x, a, b, d, int) => [0, 1, 2, 3].map(i => { const v = num(Array.isArray(x) ? x[i] : undefined, a, b, d[i]); return int ? Math.round(v) : v; });
     const opt = (id, v, key) => { if ([...$(id).options].some(o => o.value === String(v))) $(id).value = String(v); store.set(key || id, $(id).value); };
