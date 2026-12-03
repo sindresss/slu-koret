@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="nb">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#02050a">
 <meta name="apple-mobile-web-app-title" content="SLU-koret">
@@ -197,7 +197,7 @@
 <main class="wrap">
   <header class="top">
     <h1>SLU-KORET</h1>
-    <button id="ver" type="button" class="link ver" data-ver="45" title="Last siden på nytt">v45</button>
+    <button id="ver" type="button" class="link ver" data-ver="46" title="Last siden på nytt">v46</button>
   </header>
   <div class="stage">
     <canvas id="stage" aria-label="Fire figurer som 3D-modeller, med røret, tungen, leppene og strupen synlig inni mens de synger. Trykk på en figur for å høre den stemmen alene, dra for å dreie modellene."></canvas>
@@ -2739,7 +2739,15 @@ void main() {
   function noSave() { canSave = false; $('save').hidden = $('filmBtn').hidden = true; document.querySelectorAll('.needsave').forEach(e => { e.hidden = true; }); }
   if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { downloads = d; if (!d) noSave(); }, noSave);
   const note = status;
+  // på telefon åpnes delingsarket (lagre i Bilder eller Filer, sende videre); en vanlig nedlasting ville tatt over hele appen
   async function saveFile(name, blob) {
+    if (!downloads && navigator.canShare && matchMedia('(hover: none) and (pointer: coarse)').matches) {
+      const file = new File([blob], name, { type: blob.type || 'application/octet-stream' });
+      if (navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); return; }
+        catch (e) { if (e && e.name === 'AbortError') throw { code: 'declined' }; if (!e || e.name !== 'NotAllowedError') throw e; }
+      }
+    }
     if (downloads) await downloads.save({ filename: name, data: blob });
     else { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
   }
@@ -2827,7 +2835,7 @@ void main() {
     const tracks = [...dest.stream.getTracks()], recs = [];
     const mk = (kind, mime, stream, o) => { const r = new MediaRecorder(stream, { mimeType: mime, ...o }); r.kind = kind; r.mime = mime; r.chunks = []; r.ondataavailable = e => { if (e.data.size) r.chunks.push(e.data); }; r.onstop = () => { r.done = true; if (lrec && lrec.recs.every(x => x.done)) lrDone(); }; recs.push(r); };
     if (lrAm) mk('a', lrAm, new MediaStream(dest.stream.getAudioTracks()), { audioBitsPerSecond: 192000 });
-    if (lrVm) { setFilm(true); const vt = film.captureStream(30).getVideoTracks(); tracks.push(...vt); mk('v', lrVm, new MediaStream([...vt, ...dest.stream.getAudioTracks()]), { videoBitsPerSecond: 8e6, audioBitsPerSecond: 192000 }); }
+    if (lrVm) { setFilm(true); const vt = film.captureStream(30).getVideoTracks(); tracks.push(...vt); mk('v', lrVm, new MediaStream([...vt, ...dest.stream.getAudioTracks()]), { videoBitsPerSecond: 3.5e6, audioBitsPerSecond: 192000 }); }
     liveSub = null; sylI = 0; liveShow(); lrKeep = null; $('lrAud').hidden = $('lrVid').hidden = true;
     lrec = { recs, dest, tracks, film: !!lrVm, t0: ctx.currentTime, tick: setInterval(() => { if (!lrec) return; const s = actx.currentTime - lrec.t0; $('lrLbl').textContent = 'Stopp opptak ' + fmt(s); if (s > 600) lrStop(); }, 250) };
     recs.forEach(r => r.start(1000)); setBtn(); $('lrLbl').textContent = 'Stopp opptak 0:00'; $('lrBtn').classList.add('rec');
