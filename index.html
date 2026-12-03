@@ -5,6 +5,8 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#02050a">
 <meta name="apple-mobile-web-app-title" content="SLU-koret">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" type="image/png" href="icon.png">
 <title>SLU-koret</title>
@@ -29,7 +31,7 @@
   button, label, summary, h1, h2, .lab, .tabs, .who, .seq, .keys { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   input, textarea { -webkit-user-select: text; user-select: text; }
   body { color: var(--ink); font-family: var(--mono); font-size: 14px; line-height: 1.5; }
-  .wrap { max-width: 1240px; margin: 0 auto; padding-block: 20px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 14px; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding-block: calc(20px + env(safe-area-inset-top, 0px)) 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 14px; }
   .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
   .ver { margin-left: auto; padding: 4px 0 4px 12px; font-size: 10px; letter-spacing: .12em; color: var(--dim); text-decoration: none; }
   .ver.new { color: var(--green, #86ff6a); }
@@ -199,7 +201,7 @@
 <main class="wrap">
   <header class="top">
     <h1>SLU-KORET</h1>
-    <button id="ver" type="button" class="link ver" data-ver="50" title="Last siden på nytt">v50</button>
+    <button id="ver" type="button" class="link ver" data-ver="51" title="Last siden på nytt">v51</button>
   </header>
   <div class="stage">
     <canvas id="stage" aria-label="Fire figurer som 3D-modeller, med røret, tungen, leppene og strupen synlig inni mens de synger. Trykk på en figur for å høre den stemmen alene, dra for å dreie modellene."></canvas>
