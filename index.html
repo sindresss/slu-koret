@@ -282,7 +282,7 @@
     <div class="opts">
       <label class="sl tempo"><span>Tempo</span><output id="bpmOut"></output><input id="bpm" type="range" min="90" max="180" step="1"></label>
       <button id="bpmAuto" type="button" class="quiet">Automatisk tempo</button>
-      <label>Akkorder <select id="chordSel"><option value="">Automatisk</option><option value="0">Dm – Dm – B – C</option><option value="1">Dm – F – C – Gm</option><option value="2">Dm – C – B – A</option><option value="3">Dm – B – F – C</option><option value="egne">Egne akkorder</option></select></label>
+      <label>Akkorder <select id="chordSel"><option value="">Automatisk (moll)</option><optgroup label="Moll"><option value="0">Dm – Dm – B – C</option><option value="1">Dm – F – C – Gm</option><option value="2">Dm – C – B – A</option><option value="3">Dm – B – F – C</option></optgroup><optgroup label="Dur"><option value="d0">C – G – Am – F</option><option value="d1">C – Am – F – G</option><option value="d2">C – F – C – G</option></optgroup><option value="egne">Egne akkorder</option></select></label>
       <label id="chordBox" hidden>Egne akkorder <input id="chordTxt" type="text" spellcheck="false" autocomplete="off" size="22"></label>
     </div>
     <p class="hint" id="chordNote" role="status"></p>
@@ -1144,6 +1144,7 @@ const SCORE = (() => {
     const PROGS = [['Dm', 'Dm', 'Bb', 'C'], ['Dm', 'F', 'C', 'Gm'], ['Dm', 'C', 'Bb', 'A'], ['Dm', 'Bb', 'F', 'C']], PROG0 = pick(PROGS);
     if (cc) cc.forEach((c, i) => { RC['c' + i] = [voicing(c, [70, 63, 57, 49]), near(38, c.pc)]; });
     const PROG = cc ? cc.map((_, i) => 'c' + i) : PROGS[opt.prog] || PROG0, CH2 = PROG.map(c => RC[c][0]), ROOT = PROG.map(c => RC[c][1]), NP = PROG.length;
+    const QUAL = cc ? cc.map(c => c) : null, ofs = (i, off) => { if (!QUAL) return off; const c = QUAL[i % NP]; return off === 3 ? (c.min ? 3 : 4) : off === 10 ? (SCALE.has((c.pc + 10) % 12) ? 10 : SCALE.has((c.pc + 9) % 12) ? 9 : 7) : off; };
     const melOff = pick([0, 1, 2, 3]), MEL = [[69, 72, 74, 72], [74, 77, 76, 74], [69, 67, 69, 72], [77, 76, 74, 69]].map((_, i, a) => a[(i + melOff) % 4]);
     const KICK = pick([[0, 6, 10], [0, 4, 8, 12], [0, 3, 6, 10, 12]]), RHY = pick([[3, 3, 2], [3, 2, 3], [2, 3, 3]]), acidOff = pick([0, 4, 8, 12]);
     const RIFF = pick([[[0, 0, 2], [3, 0, 2], [6, 12, 1.5], [8, 0, 2], [10, 0, 1.5], [12, 7, 1.5], [14, 10, 1.5]],
@@ -1177,12 +1178,12 @@ const SCORE = (() => {
       startRave();
       const t0 = t, st = flat(lines[li % lines.length])[0], chop = { on: st.s.on, v: st.s.v, co: [] };
       subs.push({ t: t0, raw: 'A A A H' }); subs.push({ t: t0 + bar, li: li % lines.length, wi: 0 });
-      [[0, 69], [1, 62]].forEach(([v, m]) => {
+      (cc ? [[0, near(69, (cc[0].pc + 7) % 12)], [1, near(62, cc[0].pc)]] : [[0, 69], [1, 62]]).forEach(([v, m]) => {
         singLine(v, [{ syl: AH, t: t0, d: bar * 2 - s16 * 2, m, amp: .55, tense: .66, glide: .08, vib: .018 }]);
         V[v].ev.push({ t: t0 + bar, f0: mtof(m + tr + 5), glide: bar * .5 });
       });
       const steps = [0, 2, 4, 6, 8, 9, 10, 11, 12, 13, 14, 15], ns = [[], []];
-      steps.forEach((s, j) => [2, 3].forEach((v, i) => ns[i].push({ syl: chop, t: t0 + bar + s * s16, d: s16 * (j < 4 ? 1.2 : .7), m: CH2[0][v] + [0, 2, 3, 5, 7][Math.min(4, Math.floor(j / 2.4))], amp: .5 + .5 * j / 11, tense: .86, glide: .01 })));
+      steps.forEach((s, j) => [2, 3].forEach((v, i) => ns[i].push({ syl: chop, t: t0 + bar + s * s16, d: s16 * (j < 4 ? 1.2 : .7), m: cc ? up(CH2[0][v], Math.min(4, Math.floor(j / 2.4))) : CH2[0][v] + [0, 2, 3, 5, 7][Math.min(4, Math.floor(j / 2.4))], amp: .5 + .5 * j / 11, tense: .86, glide: .01 })));
       singLine(2, ns[0]); singLine(3, ns[1]);
       throws.push([t0, t0 + bar * 2]);
       fx.push({ k: 'riser', t: t0 + bar, d: bar });
@@ -1241,19 +1242,19 @@ const SCORE = (() => {
             if (SQ.k[st] && !(roll && st >= 12)) { hit(st, 'k', 1); kicks.push(tb + st * s16); }
             if (SQ.s[st] && !(roll && st >= 12)) hit(st, 's', .9);
             if (SQ.o[st]) hit(st, 'o', .5); else if (SQ.h[st]) hit(st, 'h', st % 2 ? (hot ? .34 : .22) : .5);
-            if (SQ.b[st]) { let gap = 1; while (gap < 4 && st + gap < 16 && !SQ.b[st + gap]) gap++; bass.push({ t: tb + st * s16, d: Math.min(gap, 2) * s16, m: ROOT[i % NP] + SEQOFF[SQ.b[st]] + tr }); }
-            if (hot && SQ.a[st]) acid.push({ t: tb + st * s16, d: s16 * .8, m: ROOT[i % NP] + 12 + SEQOFF[SQ.a[st]] + tr, acc: st % 5 === 2, x: (B.hx + st / 16) / 8 });
+            if (SQ.b[st]) { let gap = 1; while (gap < 4 && st + gap < 16 && !SQ.b[st + gap]) gap++; bass.push({ t: tb + st * s16, d: Math.min(gap, 2) * s16, m: ROOT[i % NP] + ofs(i, SEQOFF[SQ.b[st]]) + tr }); }
+            if (hot && SQ.a[st]) acid.push({ t: tb + st * s16, d: s16 * .8, m: ROOT[i % NP] + 12 + ofs(i, SEQOFF[SQ.a[st]]) + tr, acc: st % 5 === 2, x: (B.hx + st / 16) / 8 });
           }
           if (roll) for (let k = 0; k < 4; k++) hit(12 + k, 's', .5 + .15 * k);
           continue;
         }
         for (const st of fill ? KICK.slice(0, 2) : i % 2 ? [...KICK, KICK.length === 3 ? 13 : 14] : KICK) { hit(st, 'k', 1); kicks.push(tb + st * s16); }
-        for (const [st, off, d] of RIFF) bass.push({ t: tb + st * s16, d: d * s16, m: ROOT[i % NP] + off + tr });
+        for (const [st, off, d] of RIFF) bass.push({ t: tb + st * s16, d: d * s16, m: ROOT[i % NP] + ofs(i, off) + tr });
         if (fill) for (let k = 0; k < 4; k++) hit(12 + k, 's', .5 + .15 * k);
         hit(4, 's', .9);
         if (!fill) { hit(12, 's', .9); if (i % 4 === 1) hit(15, 's', .35); }
         for (let st = 0; st < 16; st++) hit(st, st === 14 || (hot && st % 4 === 2) ? 'o' : 'h', st % 2 ? (hot ? .34 : .22) : .5);
-        if (hot) ACID.forEach((off, k) => { const st = (k + acidOff) % 16; if (off !== null) acid.push({ t: tb + st * s16, d: s16 * .8, m: ROOT[i % NP] + 12 + off + tr, acc: st % 5 === 2, x: (B.hx + st / 16) / 8 }); });
+        if (hot) ACID.forEach((off, k) => { const st = (k + acidOff) % 16; if (off !== null) acid.push({ t: tb + st * s16, d: s16 * .8, m: ROOT[i % NP] + 12 + ofs(i, off) + tr, acc: st % 5 === 2, x: (B.hx + st / 16) / 8 }); });
       }
     };
     // Slutt: siste stavelse som åpen akkord
@@ -2567,7 +2568,9 @@ void main() {
   let seed = +(store.get('variant') || 0) || 0;
   const seedBtn = () => { $('variant0').hidden = !seed; }; seedBtn();   // «Første melodi» vises bare når det finnes noe å gå tilbake til
   let bpmVal = clamp(+(store.get('bpm') || 0) || 0, 0, 180);
-  const opts = () => ({ lang: $('lang').value, style: $('style').value === 'eget' ? 'full' : $('style').value, arr: $('style').value === 'eget' && ARRS.length ? ARRS : null, tr: +$('key').value, choir: +$('choir').value, seed, bpm: bpmVal, prog: /^\d$/.test($('chordSel').value) ? +$('chordSel').value : undefined, chords: $('chordSel').value === 'egne' ? $('chordTxt').value : '', mel: MELO, oct: CHAR.oct, seq: seqOk() ? SEQ : null });
+  // ferdige durrekker går samme vei som egne akkorder: skalaen følger første akkord
+  const MAJ = { d0: 'C G Am F', d1: 'C Am F G', d2: 'C F C G' }, chordStr = () => { const v = $('chordSel').value; return v === 'egne' ? $('chordTxt').value : MAJ[v] || ''; };
+  const opts = () => ({ lang: $('lang').value, style: $('style').value === 'eget' ? 'full' : $('style').value, arr: $('style').value === 'eget' && ARRS.length ? ARRS : null, tr: +$('key').value, choir: +$('choir').value, seed, bpm: bpmVal, prog: /^\d$/.test($('chordSel').value) ? +$('chordSel').value : undefined, chords: chordStr(), mel: MELO, oct: CHAR.oct, seq: seqOk() ? SEQ : null });
   // ── lag lyden. Første gang, og når stykket skal høres fra start, ligger et slør over scenen mens koret bygges ('start',
   // eller 'resume' som fortsetter der du var). Senere endringer regnes ut i bakgrunnen mens det gamle spiller videre, og
   // byttes inn på samme sted i stykket ('keep').
@@ -2893,7 +2896,10 @@ void main() {
   $('bpmAuto').onclick = () => { bpmVal = 0; store.set('bpm', 0); changed(); bpmShow(); };
   const chordShow = () => {
     const own = $('chordSel').value === 'egne', ok = !own || SCORE.parseChords($('chordTxt').value); $('chordBox').hidden = !own;
-    $('chordNote').textContent = !own ? '' : ok ? `Synger ${ok.length} akkorder i både koral og rave. De flyttes med valgt toneart.` : 'Kjenner ikke igjen akkordene. Skriv dem med mellomrom, for eksempel «Dm B F C». B betyr b, H betyr h, og m gir moll.';
+    // tonearten heter etter første akkord: dur eller moll, flyttet med valget
+    { const cc = SCORE.parseChords(chordStr()), pc = cc ? cc[0].pc : 2, min = cc ? cc[0].min : true, N = min ? ['c', 'ciss', 'd', 'ess', 'e', 'f', 'fiss', 'g', 'giss', 'a', 'b', 'h'] : ['C', 'Dess', 'D', 'Ess', 'E', 'F', 'Fiss', 'G', 'Ass', 'A', 'B', 'H'];
+      for (const o of $('key').options) o.textContent = N[((pc + +o.value) % 12 + 12) % 12] + (min ? '-moll' : '-dur'); }
+    $('chordNote').textContent = MAJ[$('chordSel').value] ? 'Koral, rave, bass og syrelinje går i dur.' : !own ? '' : ok ? `Synger ${ok.length} akkorder i både koral og rave. De flyttes med valgt toneart.` : 'Kjenner ikke igjen akkordene. Skriv dem med mellomrom, for eksempel «Dm B F C». B betyr b, H betyr h, og m gir moll.';
   };
   { const v = store.get('akkordvalg'); if (v !== null && [...$('chordSel').options].some(o => o.value === v)) $('chordSel').value = v; $('chordTxt').value = store.get('akkorder') || 'Dm B F C'; }
   $('chordSel').onchange = () => { store.set('akkordvalg', $('chordSel').value); chordShow(); changed(); };
@@ -3116,7 +3122,7 @@ void main() {
   }
   const queueVis = (v, ev, at) => { const q = liveQ[v], lat = actx.outputLatency || 0; for (const e of ev) q.push({ t: at + lat + e.t, e }); q.sort((a, b) => a.t - b.t); };
   // skalaen som korets harmoni legges i (toneart og egne akkorder), og et hopp på k trinn i den
-  const scalePcs = () => SCORE.scaleOf(+$('key').value, $('chordSel').value === 'egne' ? $('chordTxt').value : '');
+  const scalePcs = () => SCORE.scaleOf(+$('key').value, chordStr());
   const stepIn = (sc, m, k) => { const inS = x => sc.includes(((x % 12) + 12) % 12); let x = m; while (k < 0) { x--; if (inS(x)) k++; } while (k > 0) { x++; if (inS(x)) k--; } return x; };
   const liveSyls = () => { if (!sylCache || sylCache.lines !== curLines) sylCache = { lines: curLines, list: curLines.length ? kitFor(curLines.lang).prep(curLines) : [] }; return sylCache.list; };
   function liveShow() {
