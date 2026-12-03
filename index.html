@@ -37,6 +37,19 @@
   .ver.new { color: var(--green, #86ff6a); }
   #pull { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 10px); transform: translate(-50%, -80px); z-index: 30; padding: 8px 14px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink); background: var(--panel); border: 1px solid var(--line); pointer-events: none; }
   #pull.go { border-color: #86ff6a; color: #86ff6a; }
+  /* studiomodus (fase 0, bare bak ?studio): en egen flate over hele siden */
+  .modesw { display: inline-flex; border: 1px solid var(--line); }
+  .modesw button { padding: 5px 12px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; background: none; border: 0; color: var(--dim); }
+  .modesw button[aria-pressed="true"] { background: var(--line); color: var(--ink); }
+  body.in-studio main.wrap { display: none; }
+  .studio { min-height: 100vh; max-width: 760px; margin: 0 auto; padding-block: calc(20px + env(safe-area-inset-top, 0px)) 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 14px; }
+  .studio .top { align-items: center; }
+  .studio h2 { margin: 6px 0 0; font-family: var(--display); font-size: 13px; letter-spacing: .16em; color: var(--cyan); }
+  .studio p { margin: 0; color: var(--dim); }
+  .studio .row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .studio label { display: inline-flex; gap: 6px; align-items: center; color: var(--dim); font-size: 12px; }
+  .studio pre { margin: 0; padding: 10px 12px; min-height: 2.6em; white-space: pre-wrap; word-break: break-word; font: 12px/1.55 var(--mono); color: var(--ink); background: var(--panel); border: 1px solid var(--line); }
+  .studio pre:empty { display: none; }
   h1 { font-family: var(--display); font-size: 15px; font-weight: 400; letter-spacing: .42em; color: var(--cyan); margin: 0; }
   .tag { margin: 0; font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: var(--dim); }
   .sect { margin: 0 0 0 auto; font-size: 11px; letter-spacing: .26em; color: var(--amber); }
@@ -201,7 +214,8 @@
 <main class="wrap">
   <header class="top">
     <h1>SLU-KORET</h1>
-    <button id="ver" type="button" class="link ver" data-ver="52" title="Last siden på nytt">v52</button>
+    <div class="modesw" id="modeSw" role="group" aria-label="Modus" hidden><button id="modeKor" type="button" aria-pressed="true">Kor</button><button id="modeStu" type="button" aria-pressed="false">Studio</button></div>
+    <button id="ver" type="button" class="link ver" data-ver="53" title="Last siden på nytt">v53</button>
   </header>
   <div class="stage">
     <canvas id="stage" aria-label="Fire figurer som 3D-modeller, med røret, tungen, leppene og strupen synlig inni mens de synger. Trykk på en figur for å høre den stemmen alene, dra for å dreie modellene."></canvas>
@@ -402,9 +416,32 @@
     <p class="hint" id="projNote" role="status"></p>
   </section>
 </main>
+<section class="studio" id="studio" hidden aria-label="Studio">
+  <header class="top">
+    <h1>SLU-STUDIO</h1>
+    <div class="modesw" role="group" aria-label="Modus"><button id="stuKor" type="button" aria-pressed="false">Kor</button><button type="button" aria-pressed="true" disabled>Studio</button></div>
+  </header>
+  <p>Studioet bygges i trinn. Dette er trinn 0: en måling av hva denne enheten tåler, før selve studioet lages. Kor-modus er urørt.</p>
+  <h2>1 · Regnetest</h2>
+  <p>Regner ut sang for 4, 6, 8 og 12 stemmer så fort som mulig, uten lyd. Tar under ett minutt.</p>
+  <div class="row"><button id="stuBench" type="button">Kjør regnetesten</button></div>
+  <h2>2 · Lyttetest</h2>
+  <p>Koret synger én stavelse per slag med trommer, på én felles klokke. La telefonen ligge, lås gjerne skjermen en gang underveis og lås opp igjen.</p>
+  <div class="row">
+    <label>Stemmer <select id="stuN"><option>4</option><option selected>6</option><option>8</option></select></label>
+    <label>Samplingsrate <select id="stuRate"><option value="enhet" selected>enhetens</option><option value="44100">44 100 Hz</option></select></label>
+    <label>Lengde <select id="stuMin"><option value="1">1 min</option><option value="5" selected>5 min</option></select></label>
+  </div>
+  <div class="row"><button id="stuStart" type="button">Start lyttetesten</button><button id="stuStop" type="button" class="quiet" disabled>Stopp</button></div>
+  <pre id="stuLive" aria-live="polite"></pre>
+  <h2>Resultat</h2>
+  <pre id="stuOut"></pre>
+  <div class="row"><button id="stuCopy" type="button" hidden>Kopier resultatet</button></div>
+</section>
 <script>
 const DSP_SRC = "// Stemmerør-syntese: Kelly–Lochbaum-bølgeleder (munn + nese) drevet av en LF-glottiskilde.\nconst DSP = (() => {\n  const SR = 44100, BLOCK = 32;\n\n  const geom = n => {\n    const s = n / 44, noseLen = Math.round(28 * s);\n    return { n, s, blade: Math.round(10 * s), tip: Math.round(32 * s), lipStart: Math.round(39 * s), noseLen, noseStart: n - noseLen + 1 };\n  };\n\n  // Fyller out[] med rørdiametre for artikulasjonen p = {ti, td, lip, ci, cd}\n  function shape(g, p, out) {\n    const n = g.n, s = g.s, ti = p.ti * s;\n    // ph skalerer svelget nedenfor tungeroten (trangt for «a», vidt for «i»)\n    const ph = p.ph === undefined ? 1 : p.ph;\n    for (let i = 0; i < n; i++) out[i] = i < 7 * s - 0.5 ? 0.6 : i < 12 * s ? 1.1 * ph : 1.5;\n    const k = 1.5 - (2 + (p.td - 2) / 1.5) + 1.7;\n    for (let i = g.blade; i < g.lipStart; i++) {\n      let curve = k * Math.cos(1.1 * Math.PI * (ti - i) / (g.tip - g.blade));\n      if (i === g.blade - 2 || i === g.lipStart - 1) curve *= 0.8;\n      if (i === g.blade || i === g.lipStart - 2) curve *= 0.94;\n      out[i] = 1.5 - curve;\n    }\n    for (let i = g.lipStart; i < n; i++) out[i] = p.lip;\n    if (p.cd < 3) {\n      const ci = p.ci * s, cd = Math.max(0, p.cd);\n      let w = p.ci < 25 ? 10 : p.ci >= 32 ? 5 : 10 - 5 * (p.ci - 25) / 7;\n      w *= s;\n      for (let i = Math.max(0, Math.floor(ci - w - 1)); i < Math.min(n, ci + w + 2); i++) {\n        const rel = Math.abs(i - ci) - 0.5;\n        const shrink = rel <= 0 ? 0 : rel > w ? 1 : 0.5 * (1 - Math.cos(Math.PI * rel / w));\n        const diff = out[i] - cd;\n        if (diff > 0) out[i] = cd + diff * shrink;\n      }\n    }\n    return out;\n  }\n\n  class Voice {\n    constructor(n, seed, opt = {}) {\n      this.tune = opt.tune || 1; this.vibRate = opt.vibRate || 6; this.tOff = opt.tOff || 0; this.vibK = opt.vibK === undefined ? 1 : opt.vibK; this.tenseD = opt.tenseD || 0;\n      const g = this.g = geom(n), M = g.noseLen;\n      this.R = new Float64Array(n); this.L = new Float64Array(n);\n      this.jR = new Float64Array(n + 1); this.jL = new Float64Array(n + 1);\n      this.refl = new Float64Array(n + 1); this.nrefl = new Float64Array(n + 1);\n      this.diam = new Float64Array(n); this.tgt = new Float64Array(n);\n      this.nR = new Float64Array(M); this.nL = new Float64Array(M);\n      this.njR = new Float64Array(M + 1); this.njL = new Float64Array(M + 1);\n      this.nref = new Float64Array(M + 1); this.nA = new Float64Array(M);\n      for (let i = 0; i < M; i++) {\n        let d = 2 * (i / M);\n        d = d < 1 ? 0.4 + 1.6 * d : 0.5 + 1.5 * (2 - d);\n        d = Math.min(d, 1.9); this.nA[i] = d * d;\n      }\n      for (let i = 2; i < M; i++) this.nref[i] = (this.nA[i - 1] - this.nA[i]) / (this.nA[i - 1] + this.nA[i]);\n      this.p = { ti: 12.9, td: 2.43, lip: 1.5, ci: 0, cd: 9, vel: 0.01 };\n      shape(g, this.p, this.tgt); this.diam.set(this.tgt);\n      this.vel = 0.01; this.noseOn = false; this.rl0 = this.rr0 = this.rn0 = this.rl1 = this.rr1 = this.rn1 = 0;\n      this.f = 140; this.fT = 140; this.fK = 0.002; this.amp = 0; this.ampT = 0;\n      this.tense = 0.6; this.tenseT = 0.6; this.vib = 0; this.vibT = 0; this.asp = 0; this.aspT = 0;\n      this.tw = 0; this.time = 0; this.vph = (seed % 7) * 0.9; this.speed = opt.speed || 26; this.openK = opt.openK || 1; this.rel = opt.rel || 0.0009;\n      this.spdK = 1; this.lipR = opt.lipR || -0.85; this.glotR = opt.glotR || 0.75; this.fade = opt.fade || 0.999;\n      this.seed = seed | 1; this.n1 = 0;\n      // Små ujevnheter som en ekte stemme har. Verdiene er for en trent sanger (Hodges målinger mot en ekte sanger i Chimera landet på\n      // 0,45 % og 4 %; helt uten ble klangen målbart mindre lik): perioden (jit) og styrken (shim) varierer litt fra svingning til\n      // svingning, tonehøyden vandrer noen cent (wander), og vibratoen kommer først et stykke ut i tonen (vibDel) og holder ikke helt jevn fart.\n      const df = (v, x) => v === undefined ? x : v, ph = k => { let x = (Math.imul(seed | 1, 2654435761) + k * 40503) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0) / 4294967296; };\n      this.jit = df(opt.jit, 0.003); this.shim = df(opt.shim, 0.04); this.wander = df(opt.wander, 2) * Math.LN2 / 1200;\n      this.vibDel = Math.round(df(opt.vibDel, 0.2) * SR); this.vibWait = 0; this.jf = 1; this.sh = 1; this.wv = 0; this.vw = 1; this.vp = this.vph / (2 * Math.PI);\n      this.wf = [0.31, 0.83, 2.3, 0.23, 0.61].map((f, k) => 2 * Math.PI * f * (0.85 + 0.3 * ph(k))); this.wp = [5, 6, 7, 8, 9].map(k => 2 * Math.PI * ph(k));\n      this.nzOn = false; this.nzEnd = 0; this.nzG = 0; this.nzEnv = 0;\n      this.b0 = 0; this.b2 = 0; this.a1 = 0; this.a2 = 0; this.x1 = 0; this.x2 = 0; this.y1 = 0; this.y2 = 0; this.z1 = 0; this.z2 = 0;\n      // turbulens inne i røret (ved innsnevringen): bredbåndet støy som munnhulen foran selv farger\n      this.tnOn = false; this.tnEnd = 0; this.tnG = 0; this.tnEnv = 0; this.tnI = 0; this.tnD = 0; this.t1 = 0; this.t2 = 0; this.u1 = 0; this.u2 = 0;\n      { const w = 2 * Math.PI * 1000 / SR, al = Math.sin(w) / (2 * 0.5), a0 = 1 + al; this.tb0 = al / a0; this.ta1 = -2 * Math.cos(w) / a0; this.ta2 = (1 - al) / a0; }\n      this.pos = 0; this.ei = 0; this.ni = 0; this.tail = 0;\n      this.setupWave(); this.calcRefl(); this.refl.set(this.nrefl);\n      this.rl0 = this.rl1; this.rr0 = this.rr1; this.rn0 = this.rn1;\n    }\n    rnd() { let x = this.seed; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; this.seed = x; return (x >>> 0) / 2147483648 - 1; }\n    setupWave() {\n      const t = this.tense;\n      let Rd = 3 * (1 - t); Rd = Rd < 0.5 ? 0.5 : Rd > 2.7 ? 2.7 : Rd;\n      const Ra = -0.01 + 0.048 * Rd, Rk = 0.224 + 0.118 * Rd;\n      const Rg = (Rk / 4) * (0.5 + 1.2 * Rk) / (0.11 * Rd - Ra * (0.5 + 1.2 * Rk));\n      const Tp = 1 / (2 * Rg), Te = Tp + Tp * Rk;\n      const eps = 1 / Ra, shift = Math.exp(-eps * (1 - Te)), Delta = 1 - shift;\n      const rhs = ((1 / eps) * (shift - 1) + (1 - Te) * shift) / Delta;\n      const upper = (Te - Tp) / 2 - rhs;\n      const omega = Math.PI / Tp, s = Math.sin(omega * Te);\n      const y = -Math.PI * s * upper / (Tp * 2), alpha = Math.log(y) / (Tp / 2 - Te);\n      this.E0 = -1 / (s * Math.exp(alpha * Te));\n      this.alpha = alpha; this.omega = omega; this.Te = Te; this.eps = eps; this.shift = shift; this.Delta = Delta;\n      this.loud = Math.pow(t, 0.25);\n    }\n    calcRefl() {\n      const n = this.g.n, d = this.diam, r = this.nrefl, ns = this.g.noseStart;\n      let pa = d[0] * d[0];\n      for (let i = 1; i < n; i++) {\n        const a = d[i] * d[i];\n        r[i] = a < 1e-6 ? 0.999 : (pa - a) / (pa + a);\n        pa = a;\n      }\n      const al = d[ns - 1] * d[ns - 1], ar = d[ns] * d[ns], an = this.noseOn ? this.vel * this.vel : 0;\n      const sum = Math.max(al + ar + an, 1e-9);\n      this.rl1 = (2 * al - sum) / sum; this.rr1 = (2 * ar - sum) / sum; this.rn1 = (2 * an - sum) / sum;\n      this.nref[1] = (an - this.nA[1]) / (an + this.nA[1]);\n    }\n    step(glot, lam) {\n      const n = this.g.n, R = this.R, L = this.L, jR = this.jR, jL = this.jL, r0 = this.refl, r1 = this.nrefl, lam1 = 1 - lam;\n      jR[0] = L[0] * this.glotR + glot;\n      jL[n] = R[n - 1] * this.lipR;\n      const fd = this.fade;\n      for (let i = 1; i < n; i++) {\n        const w = (r0[i] * lam1 + r1[i] * lam) * (R[i - 1] + L[i]);\n        jR[i] = R[i - 1] - w; jL[i] = L[i] + w;\n      }\n      let out = 0;\n      if (this.noseOn) {\n        const i = this.g.noseStart, M = this.g.noseLen, nR = this.nR, nL = this.nL, njR = this.njR, njL = this.njL, nr = this.nref;\n        const rl = this.rl0 * lam1 + this.rl1 * lam, rr = this.rr0 * lam1 + this.rr1 * lam, rn = this.rn0 * lam1 + this.rn1 * lam;\n        const a = R[i - 1], b = L[i], c = nL[0];\n        jL[i] = rl * a + (1 + rl) * (c + b);\n        jR[i] = rr * b + (1 + rr) * (a + c);\n        njR[0] = rn * c + (1 + rn) * (a + b);\n        njL[M] = nR[M - 1] * this.lipR;\n        for (let k = 1; k < M; k++) { const w = nr[k] * (nR[k - 1] + nL[k]); njR[k] = nR[k - 1] - w; njL[k] = nL[k] + w; }\n        for (let k = 0; k < M; k++) { nR[k] = njR[k] * fd; nL[k] = njL[k + 1] * fd; }\n        out = nR[M - 1];\n      }\n      for (let i = 0; i < n; i++) { R[i] = jR[i] * fd; L[i] = jL[i + 1] * fd; }\n      return out + R[n - 1];\n    }\n    apply(e) {\n      const p = this.p; let sh = false;\n      if (e.ti !== undefined) { p.ti = e.ti; sh = true; }\n      if (e.td !== undefined) { p.td = e.td; sh = true; }\n      if (e.lip !== undefined) { p.lip = e.lip; sh = true; }\n      if (e.ci !== undefined) { p.ci = e.ci; sh = true; }\n      if (e.cd !== undefined) { p.cd = e.cd; sh = true; }\n      if (e.ph !== undefined) { p.ph = e.ph; sh = true; }\n      if (e.spd !== undefined) this.spdK = e.spd;   // enkelte lyder (tappet r) er raskere enn resten av artikulasjonen\n      if (e.vel !== undefined) p.vel = e.vel;\n      if (sh) shape(this.g, p, this.tgt);\n      if (e.glide !== undefined) this.fK = 1 - Math.exp(-1 / (Math.max(e.glide, 0.002) * SR));\n      if (e.f0 !== undefined) { this.fT = e.f0 * this.tune; if (this.amp < 0.01 && this.ampT === 0) this.f = this.fT; }\n      if (e.amp !== undefined) this.ampT = e.amp;\n      if (e.tense !== undefined) this.tenseT = Math.min(.95, Math.max(.25, e.tense + this.tenseD));\n      if (e.vib !== undefined) {\n        const v = e.vib * this.vibK;\n        // en ny tone begynner rett og får vibrato litt ut i tonen; dybden varierer litt fra tone til tone og fra sanger til sanger\n        if (v > 0 && e.f0 !== undefined && this.vibDel > 0) { this.vibWait = this.vibDel; this.vibT = v * (0.9 + 0.35 * this.rnd()); } else this.vibT = v;\n      }\n      if (e.asp !== undefined) this.aspT = e.asp;\n    }\n    startNoise(z) {\n      if (z.pos !== undefined) {\n        const x = Math.min(this.g.n - 3, Math.max(0, z.pos * this.g.s));\n        this.tnI = Math.floor(x); this.tnD = x - this.tnI; this.tnG = z.g; this.tnEnd = this.pos + Math.round(z.dur * SR); this.tnOn = true; return;\n      }\n      const w = 2 * Math.PI * Math.min(z.f, SR * 0.45) / SR, al = Math.sin(w) / (2 * z.q), a0 = 1 + al;\n      this.b0 = al / a0; this.b2 = -al / a0; this.a1 = -2 * Math.cos(w) / a0; this.a2 = (1 - al) / a0;\n      this.nzG = z.g; this.nzEnd = this.pos + Math.round(z.dur * SR); this.nzOn = true;\n    }\n    // Skriver mono til out[from..to). ev og nz er sortert på t (sekunder).\n    render(out, from, to, ev, nz) {\n      const g = this.g, n = g.n, d = this.diam, tg = this.tgt;\n      while (this.pos < to) {\n        const len = Math.min(BLOCK, to - this.pos), t = this.pos / SR;\n        while (this.ei < ev.length && ev[this.ei].t + this.tOff <= t) this.apply(ev[this.ei++]);\n        while (this.ni < nz.length && nz[this.ni].t + this.tOff <= t) this.startNoise(nz[this.ni++]);\n        // artikulatorene glir mot målformen\n        const amt = len / SR * this.speed * this.spdK;\n        for (let i = 0; i < n; i++) {\n          const sr = i < g.noseStart ? 0.6 : i >= g.tip ? 1 : 0.6 + 0.4 * (i - g.noseStart) / (g.tip - g.noseStart);\n          const df = tg[i] - d[i];\n          d[i] += df > 0 ? Math.min(df, sr * amt * this.openK) : Math.max(df, -2 * amt);\n        }\n        const dv = this.p.vel - this.vel;\n        this.vel += dv > 0 ? Math.min(dv, amt * 0.5) : Math.max(dv, -amt * 0.5);\n        const active = this.ampT > 0 || this.amp > 1e-4 || this.aspT > 0 || this.asp > 1e-4 || this.nzOn || this.nzEnv > 1e-5 || this.tnOn || this.tnEnv > 1e-5;\n        if (active) this.tail = 9000; else this.tail -= len;\n        if (this.tail <= 0) { this.pos += len; this.time += len / SR; continue; }\n        if (this.vel > 0.02) this.noseOn = true;\n        this.calcRefl();\n        { // vandringen i tonehøyde og i vibratoens fart er langsom, så den regnes ut én gang per blokk\n          const tt = this.time, wf = this.wf, wp = this.wp;\n          this.wv = this.wander * (0.6 * Math.sin(wf[0] * tt + wp[0]) + 0.3 * Math.sin(wf[1] * tt + wp[1]) + 0.2 * Math.sin(wf[2] * tt + wp[2]));\n          this.vw = this.vibRate * (1 + 0.04 * (0.7 * Math.sin(wf[3] * tt + wp[3]) + 0.5 * Math.sin(wf[4] * tt + wp[4]))) / SR;\n        }\n        for (let j = 0; j < len; j++) {\n          const lam = j / len;\n          this.amp += (this.ampT - this.amp) * (this.ampT > this.amp ? 0.0019 : this.rel);\n          this.asp += (this.aspT - this.asp) * 0.002;\n          if (this.vibWait > 0) { this.vibWait--; this.vib -= this.vib * 0.0004; }\n          else this.vib += (this.vibT - this.vib) * (this.vibT > this.vib ? 0.00019 : 0.00008);\n          this.tense += (this.tenseT - this.tense) * 0.001;\n          this.f += (this.fT - this.f) * this.fK;\n          this.time += 1 / SR;\n          this.vp += this.vw; if (this.vp >= 1) this.vp -= 1;\n          const fe = this.f * (1 + this.vib * Math.sin(2 * Math.PI * this.vp) + this.wv);\n          this.tw += fe * this.jf / SR;\n          if (this.tw >= 1) {\n            this.tw -= 1; this.setupWave();\n            if (this.jit || this.shim) { this.jf = 1 / (1 + this.jit * (this.rnd() + this.rnd() + this.rnd())); this.sh = 1 + this.shim * (this.rnd() + this.rnd() + this.rnd()); }\n          }\n          const tw = this.tw;\n          const lf = tw > this.Te ? (-Math.exp(-this.eps * (tw - this.Te)) + this.shift) / this.Delta : this.E0 * Math.exp(this.alpha * tw) * Math.sin(this.omega * tw);\n          const wn = this.rnd();\n          this.n1 += (wn - this.n1) * 0.25;\n          const vm = 0.1 + 0.2 * Math.max(0, Math.sin(2 * Math.PI * tw)), ta = this.tense * this.amp;\n          const glot = lf * this.amp * this.loud * this.sh\n            + this.amp * (1 - Math.sqrt(this.tense)) * (ta * vm + (1 - ta) * 0.3) * this.n1 * 0.32\n            + this.asp * this.n1 * 0.28;\n          if (this.tnOn || this.tnEnv > 1e-5) {\n            if (this.tnOn && this.pos + j >= this.tnEnd) this.tnOn = false;\n            this.tnEnv += ((this.tnOn ? this.tnG : 0) - this.tnEnv) * (this.tnOn ? 0.012 : 0.005);\n            const x = this.rnd(), y = this.tb0 * (x - this.t2) - this.ta1 * this.u1 - this.ta2 * this.u2;\n            this.t2 = this.t1; this.t1 = x; this.u2 = this.u1; this.u1 = y;\n            const i = this.tnI, n0 = y * this.tnEnv * (1 - this.tnD) * 0.5, n1 = y * this.tnEnv * this.tnD * 0.5;\n            this.R[i + 1] += n0; this.L[i + 1] += n0; this.R[i + 2] += n1; this.L[i + 2] += n1;\n          }\n          let s = (this.step(glot, lam) + this.step(glot, lam + 0.5 / len)) * 0.125;\n          if (this.nzOn || this.nzEnv > 1e-5) {\n            if (this.nzOn && this.pos + j >= this.nzEnd) this.nzOn = false;\n            this.nzEnv += ((this.nzOn ? this.nzG : 0) - this.nzEnv) * (this.nzOn ? 0.006 : 0.003);\n            // to båndpass i serie gir brattere flanker, så støyen holder seg i sitt eget bånd\n            const x = this.rnd(), y = this.b0 * x + this.b2 * this.x2 - this.a1 * this.y1 - this.a2 * this.y2;\n            const z = this.b0 * y + this.b2 * this.y2 - this.a1 * this.z1 - this.a2 * this.z2;\n            this.x2 = this.x1; this.x1 = x; this.y2 = this.y1; this.y1 = y; this.z2 = this.z1; this.z1 = z;\n            s += z * this.nzEnv * 1.6;\n          }\n          out[this.pos - from + j] = s;\n        }\n        this.refl.set(this.nrefl); this.rl0 = this.rl1; this.rr0 = this.rr1; this.rn0 = this.rn1;\n        if (this.noseOn && this.vel <= 0.02) {\n          let e = 0; for (let k = 0; k < g.noseLen; k++) e += Math.abs(this.nR[k]) + Math.abs(this.nL[k]);\n          if (e < 1e-6) this.noseOn = false;\n        }\n        this.pos += len;\n      }\n    }\n  }\n  return { SR, BLOCK, geom, shape, Voice };\n})();\nif (typeof module !== 'undefined') module.exports = DSP;\n";
 const LIVE_SRC = "// Sanntidskoret: fire stemmerør som synger mens du spiller. Samme kode kjøres i en egen lydtråd (AudioWorklet) eller,\n// der det ikke er tillatt, i sidens tråd. msg({v, ev, nz, lat}) legger hendelser i kø for stemme v, med tider i\n// sekunder fra nå (pluss lat); fill(kanaler, n, rate) fyller én blokk med fire monokanaler, én per stemme.\nfunction makeLive(DSP, cfg) {\n  const SR = DSP.SR, CAP = 4096;\n  const V = cfg.voices.map(q => ({ voice: new DSP.Voice(q.n, q.seed, q.opt), ev: [], nz: [], g: q.g, p: 0, e0: 1, e1: 1 / (cfg.tiltG * cfg.tiltG), x1: 0, x2: 0, y1: 0, y2: 0, h0: 0, h1: 0, buf: new Float32Array(CAP + 2) }));\n  let pos = 0, ph = 0;\n  // samme etterbehandling som i den ferdigrendrede lyden: diskantløft og et løft rundt 2,9 kHz\n  const A = Math.pow(10, cfg.presence / 40), w = 2 * Math.PI * 2900 / SR, al = Math.sin(w) / (2 * 1.1), a0 = 1 + al / A;\n  const b0 = (1 + al * A) / a0, b1 = -2 * Math.cos(w) / a0, b2 = (1 - al * A) / a0, a2 = (1 - al / A) / a0, pre = cfg.pre;\n  const ins = (arr, from, e) => { let i = arr.length; while (i > from && arr[i - 1].t > e.t) i--; arr.splice(i, 0, e); };\n  function msg(m) {\n    const s = V[m.v]; if (!s) return;\n    const now = pos / SR, t0 = now + (m.lat || 0);\n    if (m.clear) { s.ev.length = s.voice.ei; s.nz.length = s.voice.ni; }\n    for (const e of m.ev || []) ins(s.ev, s.voice.ei, Object.assign({}, e, { t: Math.max(now, e.t + t0) }));\n    for (const z of m.nz || []) ins(s.nz, s.voice.ni, Object.assign({}, z, { t: Math.max(now, z.t + t0) }));\n  }\n  // n nye samples ved 44,1 kHz fra stemme s, skrevet til out[off .. off + n)\n  function gen(s, out, off, n) {\n    const tmp = s.tmp || (s.tmp = new Float32Array(CAP)); tmp.fill(0, 0, n);\n    s.voice.render(tmp, pos, pos + n, s.ev, s.nz);\n    for (let i = 0; i < n; i++) {\n      const x = tmp[i]; let y = x - pre * s.p; s.p = x;\n      if (x * x > 1e-9) { s.e0 += (x * x - s.e0) * 3e-5; s.e1 += (y * y - s.e1) * 3e-5; }\n      y *= Math.min(8, Math.sqrt(s.e0 / (s.e1 || 1e-9)));\n      const z = b0 * y + b1 * s.x1 + b2 * s.x2 - b1 * s.y1 - a2 * s.y2; s.x2 = s.x1; s.x1 = y; s.y2 = s.y1; s.y1 = z;\n      out[off + i] = z * s.g;\n    }\n    if (s.voice.ei > 300) { s.ev.splice(0, s.voice.ei); s.voice.ei = 0; }\n    if (s.voice.ni > 300) { s.nz.splice(0, s.voice.ni); s.voice.ni = 0; }\n  }\n  function fill(chs, N, rate) {\n    const r = SR / rate;\n    if (Math.abs(r - 1) < 1e-6) { for (let v = 0; v < V.length; v++) if (chs[v]) gen(V[v], chs[v], 0, N); pos += N; return; }\n    // annen samplingsrate enn rørmodellens: lineær omsampling med to samples i overlapp mellom blokkene. Blokken deles\n    // opp så det aldri trengs flere nye samples enn bufferen rommer (lave rater, som Bluetooth i samtalemodus).\n    const step = Math.max(1, Math.floor((CAP - 4) / r));\n    for (let o0 = 0; o0 < N; o0 += step) {\n      const n = Math.min(step, N - o0), M = Math.min(CAP, Math.floor(ph + n * r));\n      for (let v = 0; v < V.length; v++) {\n        const s = V[v], b = s.buf, o = chs[v]; b[0] = s.h0; b[1] = s.h1; gen(s, b, 2, M);\n        if (o) for (let i = 0; i < n; i++) { const x = ph + i * r, k = Math.floor(x); o[o0 + i] = b[k] + (b[k + 1] - b[k]) * (x - k); }\n        s.h0 = b[M]; s.h1 = b[M + 1];\n      }\n      pos += M; ph = ph + n * r - M;\n    }\n  }\n  return { msg, fill };\n}\nif (typeof module !== 'undefined') module.exports = makeLive;\n";
+const STUDIO_SRC = "// Studioets lydtråd: samme sanntidsmotor som «Spill selv» (makeLive), men hendelsene kommer med absolutt tid på\n// lydklokken (at, i sekunder på AudioContext.currentTime) i stedet for «om litt». Da kan planleggeren i sidens tråd\n// legge konsonantene før slaget og trommene på samme klokke. Kjøres etter DSP_SRC og LIVE_SRC i samme modul.\nregisterProcessor('slu-studio', class extends AudioWorkletProcessor {\n  constructor(o) {\n    super();\n    const cfg = o.processorOptions;\n    this.L = makeLive(DSP, cfg); this.n = cfg.voices.length; this.blocks = 0; this.late = 0; this.lateMax = 0;\n    this.port.onmessage = e => {\n      const m = e.data; if (!m) return;\n      if (m.stop) { this.dead = true; return; }\n      if (m.ping) { this.port.postMessage({ pong: m.ping, ct: currentTime, blocks: this.blocks, late: this.late, lateMax: this.lateMax }); return; }\n      // en hendelse som kommer etter sin egen starttid, spilles straks; hvor sent den kom, måles\n      const lat = (m.at || 0) - currentTime; if (lat < 0) { this.late++; this.lateMax = Math.max(this.lateMax, -lat); }\n      this.L.msg({ v: m.v, ev: m.ev, nz: m.nz, clear: m.clear, lat: Math.max(0, lat) });\n    };\n  }\n  process(i, o) {\n    if (this.dead) return false;\n    this.L.fill(o[0], o[0][0].length, sampleRate); this.blocks++;\n    return true;\n  }\n});\n";
 // Stemmerør-syntese: Kelly–Lochbaum-bølgeleder (munn + nese) drevet av en LF-glottiskilde.
 const DSP = (() => {
   const SR = 44100, BLOCK = 32;
@@ -3635,6 +3672,9 @@ void main() {
     if (filmMode) drawFilm(lrec ? 0 : pos, now, dt); else draw(liveOn ? 0 : pos, now, dt); drawTL(pos); seqTick(pos); melTick(); if (playing && !$('tab-fx').hidden) drawFx(pos);
     if (!$('tab-lab').hidden) { drawLab(now); drawSpecgram(); }
   }
+  // studiomodus (bak ?studio) ligger over siden: da står tegningen her stille, og lyden fra Kor-modus stoppes
+  const frame0 = frame; frame = function () { if (document.body.classList.contains('in-studio')) { requestAnimationFrame(frame); lastT = performance.now() / 1000; return; } frame0(); };
+  window.SLU_CORE = { quiet: () => { if (playing) pause(); liveLeave(); lrStop(); }, lines: () => curLines, kit: kitFor };
   layout(); frame();
   // ── versjon: tallet øverst til høyre laster siden på nytt. På den åpne siden sjekkes det om en nyere versjon er lagt ut,
   //    og i appen fra Hjem-skjermen kan man dra ned fra toppen for å oppdatere.
@@ -3654,6 +3694,189 @@ void main() {
     }
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { tlCache = null; });
+})();
+
+// Studio, fase 0: bak ?studio vises modusvelgeren «Kor | Studio». Studioet er foreløpig et skall med en måling av hva
+// enheten tåler: hvor mange rørstemmer som kan regnes ut i sanntid, og om en planlegger med lookahead holder takten på
+// én klokke over tid (sang i lydtråden, trommer som korte lydbiter med start(when)). Tallene avgjør stemmebudsjett og
+// samplingsrate før fase 1. Kor-modus berøres ikke: uten ?studio gjør denne filen ingenting.
+(() => {
+  if (!/[?&]studio\b/.test(location.search)) return;
+  const $ = id => document.getElementById(id), CORE = window.SLU_CORE || {}, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const view = $('studio'), out = $('stuOut'), live = $('stuLive');
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12), ms = x => Math.round(x * 1000), pc = x => Math.round(x * 100) + ' %';
+  $('modeSw').hidden = false;
+
+  // ── modus: studioet legger seg over hele siden, og Kor-modus stopper lyd og tegning mens det er åpent
+  function setMode(s) {
+    if (s && CORE.quiet) CORE.quiet();
+    view.hidden = !s; document.body.classList.toggle('in-studio', s);
+    $('modeKor').setAttribute('aria-pressed', String(!s)); $('modeStu').setAttribute('aria-pressed', String(s)); $('stuKor').setAttribute('aria-pressed', 'false');
+    if (!s) stopTest('Gikk tilbake til Kor.');
+    if (s) scrollTo(0, 0);
+  }
+  $('modeKor').onclick = () => setMode(false); $('modeStu').onclick = () => setMode(true); $('stuKor').onclick = () => setMode(false);
+  if (/[?&]studio=(1|på|on|maal)\b/.test(location.search)) setMode(true);
+
+  // ── felles: stemmeoppsett, stavelser og akkorder som både regnetesten og lyttetesten bruker
+  const T = SCORE.TUNE, VO = SCORE.VOICES;
+  const cfgFor = N => ({ pre: T.pre, presence: T.presence, tiltG: 1.65, voices: Array.from({ length: N }, (_, i) => { const p = i % 4, vo = VO[p]; return { n: clamp(vo.ns[i >> 2 & 1], 30, 54), seed: 7919 * (i + 3), g: .8 * vo.gain / Math.sqrt(N / 4), opt: { speed: T.speed, openK: T.openK, rel: T.rel, lipR: T.lipR, glotR: T.glotR, fade: T.fade, jit: T.jit, shim: T.shim, wander: T.wander, vibDel: T.vibDel, vibRate: 5.7 + .15 * p, vibK: 1, tenseD: 0 } }; }) });
+  const CH = [[72, 64, 57, 45], [72, 65, 57, 41], [72, 67, 60, 48], [71, 67, 62, 43]];   // Am F C G, sopran til bass
+  let sylCache = null;
+  function syls() {
+    if (sylCache) return sylCache;
+    let lines = CORE.lines ? CORE.lines() : null; if (!lines || !lines.length) lines = G2P.parse('Nå er julen her med sitt lune vær\nOg jeg skal drikke masse', 'no');
+    const kit = SCORE.kit(lines.lang === 'en' ? 'en' : 'no'); return (sylCache = { kit, list: kit.prep(lines) });
+  }
+  // én stavelse for stemme v på slag k: konsonantene før slaget, vokalen på slaget, avslutningen etter «hold» sekunder
+  function noteMsg(v, k, hold) {
+    const { kit, list } = syls(), x = list[k % list.length], m = CH[(k >> 2) % 4][v % 4], f0 = mtof(m) * (1 + .003 * (v >> 2));
+    const K = kit.syl(x.s, f0, { amp: .85, glide: .03 }), d = K.on.d;
+    const ev = [...K.on.ev, ...K.vow.map(e => ({ ...e, t: e.t + d })), ...K.co.ev.map(e => ({ ...e, t: e.t + d + hold }))];
+    const nz = [...K.on.nz, ...K.co.nz.map(z => ({ ...z, t: z.t + d + hold }))];
+    return { v, ev, nz, pre: d };
+  }
+
+  // ── regnetest: samme motor som lydtråden, kjørt så fort som mulig i en bakgrunnstråd. Andelen av sanntid er hvor mye
+  //    av ett sekund det tar å regne ut ett sekund lyd; over ca. 60–70 % blir det trangt i lydtråden.
+  const BENCH = "onmessage = e => { const { cfg, rate, secs, msgs } = e.data, L = makeLive(DSP, cfg), N = cfg.voices.length, B = 128, ch = Array.from({ length: N }, () => new Float32Array(B));"
+    + " let t = 0, mi = 0; const total = Math.round(secs * rate / B), t0 = performance.now();"
+    + " for (let b = 0; b < total; b++) { while (mi < msgs.length && msgs[mi].at < t + .4) { const m = msgs[mi++]; L.msg({ v: m.v, ev: m.ev, nz: m.nz, lat: Math.max(0, m.at - t) }); } L.fill(ch, B, rate); t += B / rate; }"
+    + " const used = (performance.now() - t0) / 1000; let pk = 0; for (const c of ch) for (const x of c) if (!isFinite(x)) pk = NaN; postMessage({ load: used / secs, ok: pk === 0 }); };";
+  function bench(N, rate, secs) {
+    return new Promise((res, rej) => {
+      const msgs = []; for (let k = 0; k * .5 < secs; k++) for (let v = 0; v < N; v++) { const m = noteMsg(v, k, .32); msgs.push({ v, ev: m.ev, nz: m.nz, at: .6 + k * .5 - m.pre }); }
+      msgs.sort((a, b) => a.at - b.at);
+      const url = URL.createObjectURL(new Blob([DSP_SRC + '\n' + LIVE_SRC + '\n' + BENCH], { type: 'text/javascript' }));
+      let w; try { w = new Worker(url); } catch (e) { return rej(e); }
+      w.onmessage = e => { w.terminate(); URL.revokeObjectURL(url); res(e.data); }; w.onerror = e => { w.terminate(); rej(new Error(e.message || 'feil i bakgrunnstråden')); };
+      w.postMessage({ cfg: cfgFor(N), rate, secs, msgs });
+    });
+  }
+  let devRate = 0;
+  async function deviceRate() {
+    if (devRate) return devRate;
+    const C = window.AudioContext || window.webkitAudioContext; const c = new C(); devRate = c.sampleRate; try { await c.close(); } catch (e) {} return devRate;
+  }
+  const env = () => [
+    `SLU-koret v${$('ver').dataset.ver} · ${new Date().toLocaleString('nb-NO')}`,
+    `Enhet: ${/iPhone|iPad/.test(navigator.userAgent) ? (navigator.userAgent.match(/(iPhone|iPad)[^;)]*/) || [''])[0] + ', iOS ' + ((navigator.userAgent.match(/OS (\d+[_\d]*)/) || [, '?'])[1]).replace(/_/g, '.') : navigator.platform} · ${navigator.hardwareConcurrency || '?'} kjerner · ${matchMedia('(display-mode: standalone)').matches ? 'fra Hjem-skjermen' : 'i nettleseren'}`,
+  ];
+  let results = [];
+  const show = () => { out.textContent = results.join('\n'); $('stuCopy').hidden = !results.length; };
+  $('stuBench').onclick = async () => {
+    const b = $('stuBench'); b.disabled = true; results = [...env(), '', 'REGNETEST (andel av sanntid, lavere er bedre)']; show();
+    try {
+      const dr = await deviceRate();
+      for (const [rate, lab] of [[dr, `enhetens rate ${dr} Hz`], [44100, '44 100 Hz']]) {
+        if (rate === 44100 && dr === 44100) continue;
+        for (const N of [4, 6, 8, 12]) {
+          results.push(`  ${lab}, ${N} stemmer: regner …`); show();
+          const r = await bench(N, rate, 6);
+          results[results.length - 1] = `  ${lab}, ${String(N).padStart(2)} stemmer: ${pc(r.load).padStart(5)}${r.ok ? '' : '  (ugyldige tall i lyden!)'}`; show();
+          await new Promise(r => setTimeout(r, 150));
+        }
+      }
+      results.push('', 'Tommelfingerregel: under 50 % er trygt i lydtråden, 50–70 % kan hakke, over 70 % hakker.');
+    } catch (e) { results.push('Regnetesten stoppet: ' + (e && e.message)); }
+    show(); b.disabled = false;
+  };
+  $('stuCopy').onclick = async () => { try { await navigator.clipboard.writeText(out.textContent); $('stuCopy').textContent = 'Kopiert'; } catch (e) { $('stuCopy').textContent = 'Kunne ikke kopiere'; } setTimeout(() => { $('stuCopy').textContent = 'Kopier resultatet'; }, 2500); };
+
+  // ── lyttetest: koret synger en stavelse per slag i 120 bpm over Am F C G, med trommer, i flere minutter. Planleggeren
+  //    tikker fra en bakgrunnstråd hvert 25. ms og sender sang 0,4 s fram og trommer 0,12 s fram, på lydklokken.
+  let run = null;
+  function drumBufs(ctx) {
+    const sr = ctx.sampleRate, mk = (len, f) => { const b = ctx.createBuffer(1, Math.round(len * sr), sr), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = f(i / sr); return b; };
+    let ph = 0, s = 1;
+    const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647 * 2 - 1; };
+    return {
+      k: mk(.35, t => { ph += 2 * Math.PI * (45 + 110 * Math.exp(-t * 28)) / sr; return Math.sin(ph) * Math.exp(-t * 9) * .9; }),
+      s: mk(.2, t => (rnd() * .6 + Math.sin(2 * Math.PI * 190 * t) * .3) * Math.exp(-t * 22) * .6),
+      h: mk(.06, t => rnd() * Math.exp(-t * 70) * .25),
+    };
+  }
+  async function startTest() {
+    if (run) return;
+    const N = +$('stuN').value, useDev = $('stuRate').value === 'enhet', mins = +$('stuMin').value;
+    const C = window.AudioContext || window.webkitAudioContext;
+    let ctx; try { ctx = useDev ? new C({ latencyHint: 'interactive' }) : new C({ latencyHint: 'interactive', sampleRate: 44100 }); } catch (e) { ctx = new C(); }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    await ctx.resume();
+    const src = DSP_SRC + '\n' + LIVE_SRC + '\n' + STUDIO_SRC, url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+    try { await ctx.audioWorklet.addModule(url); } catch (e) { try { await ctx.audioWorklet.addModule('data:text/javascript;charset=utf-8,' + encodeURIComponent(src)); } catch (e2) { live.textContent = 'Lydtråden kunne ikke startes her: ' + (e2 && e2.message); ctx.close(); return; } }
+    URL.revokeObjectURL(url);
+    const node = new AudioWorkletNode(ctx, 'slu-studio', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [N], processorOptions: cfgFor(N) });
+    const master = ctx.createGain(); master.gain.value = .7; master.connect(ctx.destination);
+    const sp = ctx.createChannelSplitter(N); node.connect(sp);
+    for (let v = 0; v < N; v++) { const g = ctx.createGain(), p = ctx.createStereoPanner(); p.pan.value = [-.45, -.15, .15, .45][v % 4] * (v >> 2 ? -1 : 1); sp.connect(g, v); g.connect(p); p.connect(master); }
+    const drums = drumBufs(ctx), dg = ctx.createGain(); dg.gain.value = .8; dg.connect(master);
+    let wake = null; try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+    const tick = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 25)'], { type: 'text/javascript' })));
+    const t0 = ctx.currentTime + .5, w0 = performance.now(), c0 = ctx.currentTime;
+    run = { ctx, node, tick, wake, drums, dg, N, mins, t0, w0, c0, beatV: 0, beatD: 0, minMarginV: 1e9, minMarginD: 1e9, lateV: 0, lateD: 0, gapMax: 0, lastTick: performance.now(), driftMax: 0, wl: null, notes: [], end: t0 + mins * 60, rate: ctx.sampleRate, sent: 0 };
+    tick.onmessage = () => schedule();
+    run.pinger = setInterval(() => { if (run) node.port.postMessage({ ping: 1 }); }, 1000);
+    node.port.onmessage = e => { if (run && e.data && e.data.pong) run.wl = e.data; };
+    run.ui = setInterval(status, 500);
+    $('stuStart').disabled = true; $('stuStop').disabled = false;
+    note(`Startet: ${N} stemmer, ${ctx.sampleRate} Hz, ${mins} min. buffer ${ms(ctx.baseLatency || 0)} ms, utgang ${ms(ctx.outputLatency || 0)} ms.`);
+  }
+  // hendelsesloggen (synlig og med i resultatet)
+  const note = t => { if (!run) return; const s = `  ${fmtT(performance.now() - run.w0)}  ${t}`; run.notes.push(s); };
+  const fmtT = msx => { const s = Math.floor(msx / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  function schedule() {
+    const r = run; if (!r) return;
+    const now = performance.now(), gap = now - r.lastTick; r.lastTick = now; if (gap > r.gapMax) r.gapMax = gap;
+    const ct = r.ctx.currentTime;
+    // sang: hver stemme sender sin stavelse så tidlig at konsonantene rekker å starte før slaget
+    for (;;) {
+      const tb = r.t0 + r.beatV * .5; if (tb > r.end) break;
+      const msgs = []; for (let v = 0; v < r.N; v++) msgs.push(noteMsg(v, r.beatV, .32));
+      const pre = Math.max(...msgs.map(m => m.pre)); if (tb - pre - .05 > ct + .4) break;
+      for (const m of msgs) { const at = tb - m.pre, mg = at - ct; if (mg < r.minMarginV) r.minMarginV = mg; if (mg < 0) r.lateV++; r.node.port.postMessage({ v: m.v, ev: m.ev, nz: m.nz, at }); r.sent++; }
+      r.beatV++;
+    }
+    // trommer: stortromme på 1 og 3, skarptromme på 2 og 4, hihat på hver åttendedel
+    for (;;) {
+      const t = r.t0 + r.beatD * .25; if (t > r.end || t > ct + .12) break;
+      const k = r.beatD % 8, mg = t - ct; if (mg < r.minMarginD) r.minMarginD = mg; if (mg < 0) r.lateD++;
+      const play = b => { const s = r.ctx.createBufferSource(); s.buffer = b; s.connect(r.dg); s.start(Math.max(t, ct)); };
+      if (k === 0 || k === 4) play(r.drums.k); if (k === 2 || k === 6) play(r.drums.s); play(r.drums.h);
+      r.beatD++;
+    }
+    if (ct > r.end + 1) stopTest('Ferdig.');
+  }
+  function status() {
+    const r = run; if (!r) return;
+    const wall = (performance.now() - r.w0) / 1000, aud = r.ctx.currentTime - r.c0, drift = wall - aud; if (Math.abs(drift) > Math.abs(r.driftMax)) r.driftMax = drift;
+    live.textContent = [
+      `Går: ${fmtT(wall * 1000)} av ${r.mins}:00 · ${r.N} stemmer · ${r.rate} Hz · tilstand ${r.ctx.state}`,
+      `Sang: ${r.beatV} slag sendt, minste margin ${ms(r.minMarginV)} ms, for sent ${r.lateV}${r.wl ? ` · lydtråden: ${r.wl.late} sene, verste ${ms(r.wl.lateMax)} ms` : ''}`,
+      `Trommer: minste margin ${ms(r.minMarginD)} ms, for sent ${r.lateD} · lengste opphold i planleggeren ${Math.round(r.gapMax)} ms`,
+      `Lydklokke mot veggklokke: ${ms(drift)} ms (verste ${ms(r.driftMax)} ms) · utgang ${ms(r.ctx.outputLatency || 0)} ms`,
+    ].join('\n') + (r.notes.length ? '\n' + r.notes.slice(-6).join('\n') : '');
+  }
+  function stopTest(why) {
+    const r = run; if (!r) return; status(); run = null;
+    clearInterval(r.ui); clearInterval(r.pinger); r.tick.terminate();
+    try { r.node.port.postMessage({ stop: true }); r.node.disconnect(); } catch (e) {}
+    if (r.wake) r.wake.release().catch(() => {});
+    const sum = live.textContent;
+    r.ctx.close().catch(() => {});
+    results = [...(results.length ? results : env()), '', `LYTTETEST (${why})`, ...sum.split('\n').map(s => '  ' + s.trim())]; show();
+    live.textContent = why + ' Resultatet står under.'; $('stuStart').disabled = false; $('stuStop').disabled = true;
+  }
+  $('stuStart').onclick = () => startTest().catch(e => { live.textContent = 'Testen kunne ikke starte: ' + (e && e.message); run = null; $('stuStart').disabled = false; });
+  $('stuStop').onclick = () => stopTest('Stoppet.');
+  // lydvakt: etter bakgrunn eller låst skjerm sjekkes det at lydklokken faktisk går videre
+  document.addEventListener('visibilitychange', () => {
+    const r = run; if (!r) return;
+    if (document.hidden) { note('siden gikk i bakgrunnen'); return; }
+    const c1 = r.ctx.currentTime; note(`siden kom tilbake (lyd: ${r.ctx.state})`);
+    if (r.ctx.state !== 'running') r.ctx.resume().catch(() => {});
+    setTimeout(() => { if (run === r) note(r.ctx.currentTime > c1 + .3 ? 'lydklokken går igjen' : 'LYDKLOKKEN STÅR STILLE etter bakgrunn'); }, 1000);
+  });
 })();
 
 </script>
