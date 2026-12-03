@@ -197,7 +197,7 @@
 <main class="wrap">
   <header class="top">
     <h1>SLU-KORET</h1>
-    <button id="ver" type="button" class="link ver" data-ver="46" title="Last siden på nytt">v46</button>
+    <button id="ver" type="button" class="link ver" data-ver="47" title="Last siden på nytt">v47</button>
   </header>
   <div class="stage">
     <canvas id="stage" aria-label="Fire figurer som 3D-modeller, med røret, tungen, leppene og strupen synlig inni mens de synger. Trykk på en figur for å høre den stemmen alene, dra for å dreie modellene."></canvas>
@@ -2390,7 +2390,7 @@ void main() {
     const keep = [cx, W, H, cols, pw, ph], LR = !!lrec, hot = !LR && !!score && zoneAt(score, t).k !== 'k', sp = px => { if ('letterSpacing' in fx) fx.letterSpacing = px + 'px'; };
     cx = fx; W = 1280; H = 720; cols = 4; pw = (1280 - 56 - 24) / 4; ph = 508; OX = 28; OY = 62;
     try {
-    fx.setTransform(1.5, 0, 0, 1.5, 0, 0); fx.globalCompositeOperation = 'source-over'; fx.globalAlpha = 1; fx.fillStyle = '#02050a'; fx.fillRect(0, 0, 1280, 720);
+    { const k = film.width / 1280; fx.setTransform(k, 0, 0, k, 0, 0); } fx.globalCompositeOperation = 'source-over'; fx.globalAlpha = 1; fx.fillStyle = '#02050a'; fx.fillRect(0, 0, 1280, 720);
     draw(t, now, dt);
     fx.globalCompositeOperation = 'source-over'; fx.textBaseline = 'alphabetic'; fx.textAlign = 'left';
     sp(7); fx.font = "400 17px 'Michroma', sans-serif"; fx.fillStyle = '#4fd8ff'; fx.fillText('SLU-KORET', 28, 40);
@@ -2814,10 +2814,11 @@ void main() {
   $('lrRow').hidden = !lrAm && !lrVm;
   if (!lrVm) $('lrNote').textContent = 'Tar opp det du spiller som lydfil.';
   // hvert opptak meldes ferdig først når stopp-hendelsen kommer, for den kommer etter siste databit
+  const keepPos = (el, f) => { const y0 = el.getBoundingClientRect().top; f(); const dy = el.getBoundingClientRect().top - y0; if (dy) scrollBy(0, dy); };
   function lrStop() { if (lrec && !lrec.stopping) { lrec.stopping = true; for (const r of lrec.recs) if (r.state === 'recording') r.stop(); } }
   function lrDone() {
     const L = lrec; lrec = null; clearInterval(L.tick); try { graph.shaper.disconnect(L.dest); } catch (e) {} L.tracks.forEach(t => t.stop());
-    if (L.film) setFilm(false);
+    if (L.film) keepPos($('lrBtn'), () => setFilm(false));
     setBtn();
     $('lrLbl').textContent = 'Ta opp på nytt'; $('lrBtn').classList.remove('rec');
     const len = actx.currentTime - L.t0, ext = m => m.includes('mp4') ? (m.startsWith('audio') ? 'm4a' : 'mp4') : 'webm';
@@ -2835,7 +2836,7 @@ void main() {
     const tracks = [...dest.stream.getTracks()], recs = [];
     const mk = (kind, mime, stream, o) => { const r = new MediaRecorder(stream, { mimeType: mime, ...o }); r.kind = kind; r.mime = mime; r.chunks = []; r.ondataavailable = e => { if (e.data.size) r.chunks.push(e.data); }; r.onstop = () => { r.done = true; if (lrec && lrec.recs.every(x => x.done)) lrDone(); }; recs.push(r); };
     if (lrAm) mk('a', lrAm, new MediaStream(dest.stream.getAudioTracks()), { audioBitsPerSecond: 192000 });
-    if (lrVm) { setFilm(true); const vt = film.captureStream(30).getVideoTracks(); tracks.push(...vt); mk('v', lrVm, new MediaStream([...vt, ...dest.stream.getAudioTracks()]), { videoBitsPerSecond: 3.5e6, audioBitsPerSecond: 192000 }); }
+    if (lrVm) { keepPos($('lrBtn'), () => setFilm(true)); const vt = film.captureStream(30).getVideoTracks(); tracks.push(...vt); mk('v', lrVm, new MediaStream([...vt, ...dest.stream.getAudioTracks()]), { videoBitsPerSecond: 3.5e6, audioBitsPerSecond: 192000 }); }
     liveSub = null; sylI = 0; liveShow(); lrKeep = null; $('lrAud').hidden = $('lrVid').hidden = true;
     lrec = { recs, dest, tracks, film: !!lrVm, t0: ctx.currentTime, tick: setInterval(() => { if (!lrec) return; const s = actx.currentTime - lrec.t0; $('lrLbl').textContent = 'Stopp opptak ' + fmt(s); if (s > 600) lrStop(); }, 250) };
     recs.forEach(r => r.start(1000)); setBtn(); $('lrLbl').textContent = 'Stopp opptak 0:00'; $('lrBtn').classList.add('rec');
