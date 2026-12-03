@@ -199,7 +199,7 @@
 <main class="wrap">
   <header class="top">
     <h1>SLU-KORET</h1>
-    <button id="ver" type="button" class="link ver" data-ver="49" title="Last siden på nytt">v49</button>
+    <button id="ver" type="button" class="link ver" data-ver="50" title="Last siden på nytt">v50</button>
   </header>
   <div class="stage">
     <canvas id="stage" aria-label="Fire figurer som 3D-modeller, med røret, tungen, leppene og strupen synlig inni mens de synger. Trykk på en figur for å høre den stemmen alene, dra for å dreie modellene."></canvas>
@@ -3247,17 +3247,21 @@ void main() {
     if (sylI) { const w = curLines[cur.li].words; liveSub = { words: w.map(x => x.w.toUpperCase()), wi: cur.wi }; }
     if (liveOn && sylI) { el.textContent = ''; curLines[cur.li].words.forEach((w, k) => { el.append(Object.assign(document.createElement(k === cur.wi ? 'b' : 'span'), { textContent: w.w }), ' '); }); }
   }
+  // når man spiller selv, må tonen komme straks: konsonantene foran vokalen presses sammen til høyst 60 ms, og når en ny
+  // tone avbryter en gammel, får avslutningen bare 30 ms. Leddene beveger seg raskere i samme forhold, så lydene beholdes.
+  const squeeze = (P, cap) => { if (!P.d || P.d <= cap) return P; const f = cap / P.d, sp = Math.min(2, 1 / f); return { d: cap, ev: P.ev.map(e => ({ ...e, t: e.t * f, ...(e.spd ? { spd: e.spd * sp } : {}) })), nz: P.nz.map(z => ({ ...z, t: z.t * f, dur: Math.max(.012, (z.dur || 0) * f) })) }; };
   // avslutter stavelsen en figur synger (konsonantene etter vokalen, så stillhet) og gir tiden til den er ferdig
   function release(v, quick) {
     const now = actx.currentTime, st = LV[v]; if (!st.K) return Math.max(0, st.busy - now);
-    const wait = Math.max(0, st.vT + (quick ? .05 : .07) - now), co = st.K.co;
+    const wait = Math.max(0, st.vT + (quick ? .02 : .07) - now), co = quick ? squeeze(st.K.co, .03) : st.K.co;
     live.post({ v, ev: co.ev, nz: co.nz, lat: wait }); queueVis(v, co.ev, now + wait);
     st.busy = now + wait + co.d + .02; st.key = null; st.K = null; return st.busy - now;
   }
   function voiceOn(v, key, midi, S, kit, vel) {
-    const now = actx.currentTime, st = LV[v], off = (st.K ? release(v, true) : Math.max(0, st.busy - now)) + .012;
-    const K = kit.syl(S, SCORE.mtof(midi + 12 * CHAR.oct[v]), { amp: vel, glide: .03 }), ev = [...K.on.ev, ...K.vow.map(e => ({ ...e, t: e.t + K.on.d }))];
-    live.post({ v, ev, nz: K.on.nz, lat: off }); queueVis(v, ev, now + off);
+    // en avslutning som fortsatt klinger ut, kuttes, så den nye stavelsen ikke må vente på den
+    const now = actx.currentTime, st = LV[v], cut = !st.K && st.busy > now, off = (st.K ? release(v, true) : 0) + .012;
+    const K0 = kit.syl(S, SCORE.mtof(midi + 12 * CHAR.oct[v]), { amp: vel, glide: .03 }), K = { ...K0, on: squeeze(K0.on, .06) }, ev = [...K.on.ev, ...K.vow.map(e => ({ ...e, t: e.t + K.on.d }))];
+    live.post({ v, ev, nz: K.on.nz, lat: off, clear: cut }); queueVis(v, ev, now + off);
     st.key = key; st.K = K; st.vT = now + off + K.on.d; st.busy = st.vT; st.since = now;
   }
   function trigger(key, midi, vel) {
