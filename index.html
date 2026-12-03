@@ -29,6 +29,10 @@
   body { color: var(--ink); font-family: var(--mono); font-size: 14px; line-height: 1.5; }
   .wrap { max-width: 1240px; margin: 0 auto; padding-block: 20px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 14px; }
   .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
+  .ver { margin-left: auto; padding: 4px 0 4px 12px; font-size: 10px; letter-spacing: .12em; color: var(--dim); text-decoration: none; }
+  .ver.new { color: var(--green, #86ff6a); }
+  #pull { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 10px); transform: translate(-50%, -80px); z-index: 30; padding: 8px 14px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink); background: var(--panel); border: 1px solid var(--line); pointer-events: none; }
+  #pull.go { border-color: #86ff6a; color: #86ff6a; }
   h1 { font-family: var(--display); font-size: 15px; font-weight: 400; letter-spacing: .42em; color: var(--cyan); margin: 0; }
   .tag { margin: 0; font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: var(--dim); }
   .sect { margin: 0 0 0 auto; font-size: 11px; letter-spacing: .26em; color: var(--amber); }
@@ -44,7 +48,7 @@
   .veil p { margin: 0; }
   .bar { width: min(320px, 70vw); height: 3px; background: var(--line); }
   .bar i { display: block; height: 100%; width: 0; background: var(--phos); }
-  .subs { margin: 0; min-height: 2.6em; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 .9em; text-align: center; font-size: clamp(14px, 2.3vw, 21px); letter-spacing: .3em; text-transform: uppercase; color: var(--dim); }
+  .subs { -webkit-user-select: none; user-select: none; margin: 0; min-height: 2.6em; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 .9em; text-align: center; font-size: clamp(14px, 2.3vw, 21px); letter-spacing: .3em; text-transform: uppercase; color: var(--dim); }
   .subs b { color: var(--ink); font-weight: 500; text-shadow: 0 0 12px var(--cyan); }
   .subs.hot b { color: var(--hot); font-weight: 600; text-shadow: 0 0 18px var(--hot); animation: pop .22s ease-out; }
   @keyframes pop { from { transform: scale(1.5); } to { transform: scale(1); } }
@@ -189,9 +193,11 @@
   @media (hover: none) and (pointer: coarse) { .kb { display: none !important; } }
   @media (prefers-reduced-motion: reduce) { .subs.hot b { animation: none; } }
 </style>
+<div id="pull" aria-hidden="true">Dra for å oppdatere</div>
 <main class="wrap">
   <header class="top">
     <h1>SLU-KORET</h1>
+    <button id="ver" type="button" class="link ver" data-ver="44" title="Last siden på nytt">v44</button>
   </header>
   <div class="stage">
     <canvas id="stage" aria-label="Fire figurer som 3D-modeller, med røret, tungen, leppene og strupen synlig inni mens de synger. Trykk på en figur for å høre den stemmen alene, dra for å dreie modellene."></canvas>
@@ -3549,6 +3555,23 @@ void main() {
     if (!$('tab-lab').hidden) { drawLab(now); drawSpecgram(); }
   }
   layout(); frame();
+  // ── versjon: tallet øverst til høyre laster siden på nytt. På den åpne siden sjekkes det om en nyere versjon er lagt ut,
+  //    og i appen fra Hjem-skjermen kan man dra ned fra toppen for å oppdatere.
+  {
+    const vb = $('ver'), mine = +vb.dataset.ver || 0, web = /^https?:$/.test(location.protocol) && window.top === window.self;
+    const fresh = async () => { vb.textContent = 'oppdaterer …'; if (web) try { await fetch(location.pathname, { cache: 'reload' }); } catch (e) {} location.reload(); };
+    vb.onclick = fresh;
+    const check = async () => { try { const t = await (await fetch(location.pathname, { cache: 'no-store' })).text(), m = t.match(/data-ver="(\d+)"/); if (m && +m[1] > mine) { vb.textContent = 'v' + mine + ' · ny versjon, trykk'; vb.classList.add('new'); } } catch (e) {} };
+    if (web) { setTimeout(check, 1500); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); }); }
+    if (web && (navigator.standalone || matchMedia('(display-mode: standalone)').matches)) {
+      const el = $('pull'); let y0 = null, d = 0;
+      const show = () => { el.style.transform = 'translate(-50%, ' + (Math.min(d, 110) * .8 - 80) + 'px)'; el.classList.toggle('go', d > 90); el.textContent = d > 90 ? 'Slipp for å oppdatere' : 'Dra for å oppdatere'; };
+      addEventListener('touchstart', e => { y0 = e.touches.length === 1 && scrollY <= 0 ? e.touches[0].clientY : null; d = 0; }, { passive: true });
+      addEventListener('touchmove', e => { if (y0 === null) return; if (scrollY > 0 || e.touches.length !== 1) { y0 = null; d = 0; } else d = Math.max(0, e.touches[0].clientY - y0); show(); }, { passive: true });
+      const end = () => { if (y0 !== null && d > 90) { el.textContent = 'Oppdaterer …'; fresh(); } else { d = 0; show(); } y0 = null; };
+      addEventListener('touchend', end, { passive: true }); addEventListener('touchcancel', () => { y0 = null; d = 0; show(); }, { passive: true });
+    }
+  }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { tlCache = null; });
 })();
 
