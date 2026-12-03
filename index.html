@@ -242,13 +242,12 @@
     <textarea id="lyrics" rows="6" spellcheck="false" placeholder="Lim inn eller skriv teksten her, én linje per frase"></textarea>
     <div class="row">
       <button id="sing" type="button">Syng teksten</button>
-      <button id="variant" type="button" class="quiet" title="Samme tekst med ny melodi, nye akkorder, nytt tempo og nytt trommemønster">Ny melodi</button>
-      <button id="variant0" type="button" class="quiet">Første melodi</button>
+      <button id="variant" type="button" class="quiet" title="Samme tekst med ny melodi, nye akkorder, nytt tempo og nytt trommemønster">Ny variant</button>
+      <button id="variant0" type="button" class="quiet">Første variant</button>
     </div>
     <p class="hint" id="stats"></p>
     <div class="opts">
       <label>Uttale <select id="lang"><option value="auto">Automatisk</option><option value="en">Engelsk</option><option value="no">Norsk</option></select></label>
-      <label>Toneart <select id="key"><option value="-3">h-moll</option><option value="-2">c-moll</option><option value="-1">ciss-moll</option><option value="0" selected>d-moll</option><option value="1">ess-moll</option><option value="2">e-moll</option><option value="3">f-moll</option></select></label>
       <label>Kor <select id="choir"><option value="2">To sangere per stemme</option><option value="1">Fire solister</option></select></label>
     </div>
     <p class="minor">Prøv et eksempel: <button id="demo-en" type="button" class="link">engelsk</button> · <button id="demo-no" type="button" class="link">norsk</button></p>
@@ -267,6 +266,7 @@
   <section class="tab" id="tab-seq" role="tabpanel" aria-labelledby="tabbtn-seq" hidden>
     <p class="what">Én takt i ravedelen. Trykk på en rute for å slå et slag av eller på.</p>
     <p class="hint norave" id="seqNoRave" hidden>Stykket har ingen ravedel nå. Den legges til når du endrer mønsteret. <button id="seqAddRave" type="button" class="quiet">Legg til ravedel</button></p>
+    <p class="hint norave" id="seqAdded" hidden>Ravedelen ble lagt til herfra, så mønsteret høres i stykket. <button id="seqUndoRave" type="button" class="quiet">Fjern den igjen</button></p>
     <div class="seqwrap"><div class="seq" id="seq"></div></div>
     <div class="row gap">
       <button id="seqPlay" type="button">Hør mønsteret</button>
@@ -283,6 +283,7 @@
       <label class="sl tempo"><span>Tempo</span><output id="bpmOut"></output><input id="bpm" type="range" min="90" max="180" step="1"></label>
       <button id="bpmAuto" type="button" class="quiet">Automatisk tempo</button>
       <label>Akkorder <select id="chordSel"><option value="">Automatisk (moll)</option><optgroup label="Moll"><option value="0">Dm – Dm – B – C</option><option value="1">Dm – F – C – Gm</option><option value="2">Dm – C – B – A</option><option value="3">Dm – B – F – C</option></optgroup><optgroup label="Dur"><option value="d0">C – G – Am – F</option><option value="d1">C – Am – F – G</option><option value="d2">C – F – C – G</option></optgroup><option value="egne">Egne akkorder</option></select></label>
+      <label>Toneart <select id="key"><option value="-3">h-moll</option><option value="-2">c-moll</option><option value="-1">ciss-moll</option><option value="0" selected>d-moll</option><option value="1">ess-moll</option><option value="2">e-moll</option><option value="3">f-moll</option></select></label>
       <label id="chordBox" hidden>Egne akkorder <input id="chordTxt" type="text" spellcheck="false" autocomplete="off" size="22"></label>
     </div>
     <p class="hint" id="chordNote" role="status"></p>
@@ -334,7 +335,7 @@
     </div>
     <div class="keywrap"><div class="keys" id="keys"></div></div>
     <div class="row gap"><button id="midiBtn" type="button" class="quiet">Koble til MIDI-keyboard</button><span class="hint" id="midiNote" role="status"></span><span class="hint" id="liveNote" role="status"></span></div>
-    <p class="hint">Z og X bytter oktav, og tallene 1–9 bytter vokal.</p>
+    <p class="hint" id="liveHint"></p>
   </section>
 
   <section class="tab" id="tab-lab" role="tabpanel" aria-labelledby="tabbtn-lab" hidden>
@@ -1078,6 +1079,11 @@ const SCORE = (() => {
     const s16 = 60 / bpm / 4, bar = s16 * 16;
     let t = 0.7, li = 0, finSyl = null;
 
+    // koralens akkorder (brukes også av «Hør linjen», som følger dem med opt.follow)
+    let CH1 = { Dm: [69, 62, 53, 38], Bb: [70, 62, 53, 46], F: [69, 60, 53, 41], C: [67, 60, 52, 36], Gm: [67, 58, 50, 43], A: [69, 61, 52, 45], Dm2: [74, 65, 57, 38] };
+    const SEQ0 = pick([['Dm', 'Bb', 'F', 'C', 'Gm', 'Dm'], ['Dm', 'Gm', 'C', 'F', 'Bb', 'Gm'], ['Dm', 'C', 'Bb', 'F', 'Gm', 'A']]), beat = 60 / pick([63, 58, 69]) * (opt.bpm ? 136 / bpm : 1);
+    if (cc) { CH1 = {}; cc.forEach((c, i) => { CH1['c' + i] = voicing(c, [69, 61, 53, 41]); }); CH1.Dm = CH1.c0; }
+    const SEQ = cc ? cc.map((_, i) => 'c' + i) : SEQ0;
     // ── Tale / solosang: én stemme alene. Talen følger ordenes trykk: trykksterke stavelser er lengre, sterkere og
     //    bærer tonebevegelsen (engelsk: topp på trykket; østnorsk: lavt på trykket og stigning etterpå), småord går fort.
     if (style === 'tale' || style === 'solosang') {
@@ -1088,7 +1094,8 @@ const SCORE = (() => {
         const lastSt = syl.map(x => x.s.st).lastIndexOf(1);
         syl.forEach((x, k) => {
           const s = x.s, last = k === n - 1, w = style === 'solosang' || !P ? 1 : (s.st ? (s.short ? 1.35 * TUNE.shortV : 1.35) : s.fn ? .62 : .82) * (last ? 1.45 : 1), d = per * w;
-          const stL = MELO[lines.indexOf(L)]; let m = stL ? up(57, stL[k] || 0) : base + [0, 2, 3, 5, 3, 2][k % 6], a = .9;
+          const stL = MELO[lines.indexOf(L)], sl = opt.slot | 0, fch = cc ? 'c' + (cc.length - 1) : sl % 2 ? 'A' : 'C';
+          let m = opt.follow ? up(CH1[k === n - 1 ? fch : SEQ[(Math.floor(k / 2) + sl) % SEQ.length]][2], stL ? stL[k] || 0 : 0) : stL ? up(57, stL[k] || 0) : base + [0, 2, 3, 5, 3, 2][k % 6], a = .9;
           if (style === 'tale') {
             const dec = 2.5 - 5 * k / Math.max(1, n - 1);
             if (!P) m = base + 3 - 5 * k / Math.max(1, n - 1);
@@ -1108,10 +1115,6 @@ const SCORE = (() => {
     }
 
     // ── I · Koral: homofon sats i d-moll. Én stemme legges til per frase, øverste stemme får forholdning før hver kadens.
-    let CH1 = { Dm: [69, 62, 53, 38], Bb: [70, 62, 53, 46], F: [69, 60, 53, 41], C: [67, 60, 52, 36], Gm: [67, 58, 50, 43], A: [69, 61, 52, 45], Dm2: [74, 65, 57, 38] };
-    const SEQ0 = pick([['Dm', 'Bb', 'F', 'C', 'Gm', 'Dm'], ['Dm', 'Gm', 'C', 'F', 'Bb', 'Gm'], ['Dm', 'C', 'Bb', 'F', 'Gm', 'A']]), beat = 60 / pick([63, 58, 69]) * (opt.bpm ? 136 / bpm : 1);
-    if (cc) { CH1 = {}; cc.forEach((c, i) => { CH1['c' + i] = voicing(c, [69, 61, 53, 41]); }); CH1.Dm = CH1.c0; }
-    const SEQ = cc ? cc.map((_, i) => 'c' + i) : SEQ0;
     // ── Delene som stykket settes sammen av. Hver del skriver fra tidspunktet t og flytter t (og linjepekeren li) videre.
     // Koralfrase: homofon sats; én stemme legges til per frase, øverste stemme får forholdning før kadensen.
     const koralSlot = (sl, fin, long) => {
@@ -2770,7 +2773,7 @@ void main() {
     if (!seqBuilt) return;
     const P = curPat();
     for (const c of seqCells) { const v = P[c.r][c.st]; c.el.setAttribute('aria-pressed', v ? 'true' : 'false'); c.el.textContent = c.r === 'b' || c.r === 'a' ? NOTE5[v] || '' : ''; }
-    $('seqFill').checked = P.fill !== false; $('seqNote').textContent = (seqOk() ? 'Eget mønster.' : 'Viser det automatiske mønsteret. Første trykk gjør det til ditt eget.') + seqMsg;
+    $('seqFill').checked = P.fill !== false; $('seqNote').textContent = (seqOk() ? 'Eget mønster.' : 'Viser det automatiske mønsteret. Første trykk gjør det til ditt eget.') + (chordStr() ? ' Tallene er trinn over akkordens grunntone: 3 følger akkorden (dur eller moll), og 7 blir 6 der septimen ikke passer i tonearten.' : '');
   }
   // en linje glir bortover rutenettet i takt med det som spilles (ravedelen i stykket, eller «Hør mønsteret»), og trinnet under den markeres
   function seqTick(t) {
@@ -2834,7 +2837,10 @@ void main() {
   function undoable(btn, snap, restore) {
     const s = JSON.stringify(snap()); let u = btn.nextElementSibling;
     if (!u || !u.classList.contains('undo')) { u = document.createElement('button'); u.type = 'button'; u.className = 'quiet undo'; u.textContent = 'Angre'; btn.after(u); }
-    u.hidden = false; u.onclick = () => { restore(JSON.parse(s)); u.hidden = true; btn.focus(); };
+    const tab = btn.closest('.tab'), EV = ['pointerdown', 'click', 'input', 'change']; if (u._off) for (const t of EV) tab.removeEventListener(t, u._off, true);
+    u._off = e => { if (e.target === u) return; u.hidden = true; for (const t of EV) tab.removeEventListener(t, u._off, true); };
+    setTimeout(() => { if (!u.hidden) for (const t of EV) tab.addEventListener(t, u._off, true); }, 0);
+    u.hidden = false; u.onclick = () => { restore(JSON.parse(s)); u.hidden = true; for (const t of EV) tab.removeEventListener(t, u._off, true); btn.focus(); };
   }
   const refill = (o, p) => { for (const k of Object.keys(o)) delete o[k]; Object.assign(o, p); };
   const melShape = f => { const L = curLines[melLine]; if (L) { const n = sylsOf(L).length; setMel(Array.from({ length: n }, (_, k) => clamp(Math.round(f(k, n)), -3, 6))); } };
@@ -2851,7 +2857,7 @@ void main() {
     const L = curLines[melLine]; if (!L || busy) return;
     AC();
     actx.resume(); if (playing) pause();
-    const sc = SCORE.build(L.text, { style: 'solosang', voice: 2, lang: curLines.lang, per: .44, tr: +$('key').value, mel: { 0: MELO[melLine] || [] }, oct: [0, 0, CHAR.oct[2], 0] });
+    const sc = SCORE.build(L.text, { style: 'solosang', voice: 2, lang: curLines.lang, per: .44, tr: +$('key').value, mel: { 0: MELO[melLine] || [] }, oct: [0, 0, CHAR.oct[2], 0], chords: chordStr(), follow: true, slot: melLine, seed });
     const r = sc && await SCORE.render(sc, undefined, undefined, { choir: 1, parts: [2], workers: false, voices: CHAR }); if (!r) return;
     const b = actx.createBuffer(1, r.parts[2].length, SR), g = actx.createGain(), src = actx.createBufferSource(); b.getChannelData(0).set(r.parts[2]);
     if (prev) try { prev.stop(); } catch (e) {}
@@ -2869,7 +2875,7 @@ void main() {
     const d = SCORE.build(text, o); if (d.pat) { defPat = d.pat; drawSeq(); }
     lastArr = d.arr || []; drawArr(); $('seqNoRave').hidden = lastArr.some(isRave);
     const sung = new Set(d.subs.filter(x => x.li !== undefined).map(x => x.li)).size;
-    $('stats').textContent = `${lines.lang === 'no' ? 'Norsk' : 'Engelsk'} uttale · ${lines.reduce((a, l) => a + l.n, 0)} stavelser · ca. ${fmt(d.dur)} · melodi ${seed + 1}${d.bpm && o.style !== 'koral' ? ' · ' + d.bpm + ' slag/min' : ''}${sung < lines.length ? ' · synger ' + sung + ' av ' + lines.length + ' linjer (teksten er for lang for ett stykke)' : ''}`;
+    $('stats').textContent = `${lines.lang === 'no' ? 'Norsk' : 'Engelsk'} uttale · ${lines.reduce((a, l) => a + l.n, 0)} stavelser · ca. ${fmt(d.dur)} · variant ${seed + 1}${d.bpm && o.style !== 'koral' ? ' · ' + d.bpm + ' slag/min' : ''}${sung < lines.length ? ' · synger ' + sung + ' av ' + lines.length + ' linjer (teksten er for lang for ett stykke)' : ''}`;
     return d;
   }
   // slow: brukeren skriver, så vent litt lenger før lyden regnes ut på nytt
@@ -2899,6 +2905,7 @@ void main() {
     // tonearten heter etter første akkord: dur eller moll, flyttet med valget
     { const cc = SCORE.parseChords(chordStr()), pc = cc ? cc[0].pc : 2, min = cc ? cc[0].min : true, N = min ? ['c', 'ciss', 'd', 'ess', 'e', 'f', 'fiss', 'g', 'giss', 'a', 'b', 'h'] : ['C', 'Dess', 'D', 'Ess', 'E', 'F', 'Fiss', 'G', 'Ass', 'A', 'B', 'H'];
       for (const o of $('key').options) o.textContent = N[((pc + +o.value) % 12 + 12) % 12] + (min ? '-moll' : '-dur'); }
+    drawSeq();
     $('chordNote').textContent = MAJ[$('chordSel').value] ? 'Koral, rave, bass og syrelinje går i dur.' : !own ? '' : ok ? `Synger ${ok.length} akkorder i både koral og rave. De flyttes med valgt toneart.` : 'Kjenner ikke igjen akkordene. Skriv dem med mellomrom, for eksempel «Dm B F C». B betyr b, H betyr h, og m gir moll.';
   };
   { const v = store.get('akkordvalg'); if (v !== null && [...$('chordSel').options].some(o => o.value === v)) $('chordSel').value = v; $('chordTxt').value = store.get('akkorder') || 'Dm B F C'; }
@@ -2942,7 +2949,7 @@ void main() {
 
   // ── tromme- og bass-sequencer: én takt i 16 trinn. Viser det automatiske mønsteret til brukeren gjør det til sitt eget.
   const ROWS = [['k', 'Stortromme', '#ff3d7f'], ['s', 'Skarptromme', '#ffc857'], ['h', 'Hi-hat', '#4fd8ff'], ['o', 'Åpen hi-hat', '#9fe8ff'], ['b', 'Bass', '#86ff6a'], ['a', 'Syrelinje', '#c58bff']], NOTE5 = ['', '1', '3', '5', '7', '8'];
-  let seqCells = [], seqCol = -1, seqPrev = null, seqHead = null, seqMsg = '';
+  let seqCells = [], seqCol = -1, seqPrev = null, seqHead = null, raveSnap = null;
   const curPat = () => seqOk() ? SEQ : defPat || (defPat = SCORE.build('la la la la', { style: 'rave', lang: 'en', seed }).pat);
   function buildSeq() {
     const root = $('seq'); root.textContent = ''; seqCells = [];
@@ -2961,13 +2968,13 @@ void main() {
   const seqOwn = () => { if (!seqOk()) { const P = curPat(); for (const [k] of ROWS) SEQ[k] = P[k].slice(); SEQ.fill = P.fill !== false; SEQ.on = true; } };
   const seqSave = () => { store.set('trommer', JSON.stringify(SEQ)); drawSeq(); changed(); };
   function seqEdit(r, st) {
-    { const sty = $('style').value, has = sty === 'eget' && ARRS.length ? ARRS.some(isRave) : sty === 'full' || sty === 'rave' || lastArr.some(isRave); if (!has) { addRave(); seqMsg = ' Ravedel lagt til i stykket, så mønsteret høres.'; } }
+    { const sty = $('style').value, has = sty === 'eget' && ARRS.length ? ARRS.some(isRave) : sty === 'full' || sty === 'rave' || lastArr.some(isRave); if (!has) { raveSnap = { style: sty, arrs: JSON.stringify(ARRS) }; addRave(); $('seqAdded').hidden = false; } }
     seqOwn(); SEQ[r][st] = r === 'b' || r === 'a' ? (SEQ[r][st] + 1) % 6 : SEQ[r][st] ? 0 : 1;
     if (r === 'o' && SEQ.o[st]) SEQ.h[st] = 0; if (r === 'h' && SEQ.h[st]) SEQ.o[st] = 0;   // åpen og lukket hi-hat på samme trinn utelukker hverandre
     seqSave();
   }
   const seqUndo = b => undoable(b, () => SEQ, p => { refill(SEQ, p); seqSave(); });
-  $('seqAuto').onclick = () => { if (seqOk()) seqUndo($('seqAuto')); SEQ.on = false; seqMsg = ''; seqSave(); };
+  $('seqAuto').onclick = () => { if (seqOk()) seqUndo($('seqAuto')); SEQ.on = false; seqSave(); };
   $('seqClear').onclick = () => { seqUndo($('seqClear')); seqOwn(); for (const [k] of ROWS) SEQ[k].fill(0); seqSave(); };
   $('seqFill').onchange = () => { seqOwn(); SEQ.fill = $('seqFill').checked; seqSave(); };
   // hør fire takter av mønsteret uten sang, fra den delen der også syrelinjen spiller
@@ -2993,6 +3000,7 @@ void main() {
     else { $('style').value = 'full'; store.set('style', 'full'); changed(); }
   }
   $('seqAddRave').onclick = () => { addRave(); $('seqPlay').focus(); };
+  $('seqUndoRave').onclick = () => { if (raveSnap) { ARRS = JSON.parse(raveSnap.arrs); store.set('arrangement', raveSnap.arrs); $('style').value = raveSnap.style; store.set('style', raveSnap.style); raveSnap = null; changed(); } $('seqAdded').hidden = true; $('seqPlay').focus(); };
   const curArr = () => $('style').value === 'eget' && ARRS.length ? ARRS : lastArr;
   function arrEdit(f) {
     if ($('style').value !== 'eget' || !ARRS.length) { ARRS = lastArr.map(b => ({ ...b })); $('style').value = 'eget'; store.set('style', 'eget'); }
@@ -3205,7 +3213,8 @@ void main() {
   setVow('AA'); buildKeys();
   $('octDown').onclick = () => { liveOct = clamp(liveOct - 1, -1, 1); drawKeys(); };
   $('octUp').onclick = () => { liveOct = clamp(liveOct + 1, -1, 1); drawKeys(); };
-  $('liveWhat').onchange = liveShow; $('sylReset').onclick = () => { sylI = 0; liveShow(); };
+  const liveHint = () => { const el = $('liveHint'); el.hidden = matchMedia('(hover: none) and (pointer: coarse)').matches; el.textContent = $('liveWhat').value === 'tekst' ? 'Z og X bytter oktav.' : 'Z og X bytter oktav, og tallene 1–9 bytter vokal.'; };
+  $('liveWhat').onchange = () => { liveShow(); liveHint(); }; liveHint(); $('sylReset').onclick = () => { sylI = 0; liveShow(); };
   $('midiBtn').onclick = async () => {
     const st = $('midiNote');
     if (!navigator.requestMIDIAccess) { st.textContent = 'Denne nettleseren har ikke MIDI.'; return; }
