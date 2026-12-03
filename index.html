@@ -197,7 +197,7 @@
 <main class="wrap">
   <header class="top">
     <h1>SLU-KORET</h1>
-    <button id="ver" type="button" class="link ver" data-ver="44" title="Last siden på nytt">v44</button>
+    <button id="ver" type="button" class="link ver" data-ver="45" title="Last siden på nytt">v45</button>
   </header>
   <div class="stage">
     <canvas id="stage" aria-label="Fire figurer som 3D-modeller, med røret, tungen, leppene og strupen synlig inni mens de synger. Trykk på en figur for å høre den stemmen alene, dra for å dreie modellene."></canvas>
@@ -354,6 +354,7 @@
       <span class="lab">Vokal</span><span id="vowBtns" class="row"></span>
       <label class="inl">Konsonant foran <select id="liveOnset"><option value="">ingen</option><option value="L">l</option><option value="D">d</option><option value="N">n</option><option value="M">m</option><option value="B">b</option><option value="T">t</option></select></label>
     </div>
+    <div class="row needsave" id="lrRow" hidden><button id="lrBtn" type="button" class="quiet tool"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle class="dot" cx="8" cy="8" r="4.5"/></svg><span id="lrLbl">Ta opp</span></button><button id="lrAud" type="button" hidden>Lagre lyd</button><button id="lrVid" type="button" hidden>Lagre film</button><span class="hint" id="lrNote" role="status">Tar opp det du spiller, som lydfil og som film av figurene.</span></div>
     <div class="keywrap"><div class="keys" id="keys"></div></div>
     <div class="row gap"><button id="midiBtn" type="button" class="quiet">Koble til MIDI-keyboard</button><span class="hint" id="midiNote" role="status"></span><span class="hint" id="liveNote" role="status"></span></div>
     <p class="hint" id="liveHint"></p>
@@ -2386,28 +2387,30 @@ void main() {
 
   // ── scenebilde i 16:9 (fullskjerm og filmopptak): paneler, tittel, undertekst og fremdrift på ett lerret
   function drawFilm(t, now, dt) {
-    const keep = [cx, W, H, cols, pw, ph], hot = !!score && zoneAt(score, t).k !== 'k', sp = px => { if ('letterSpacing' in fx) fx.letterSpacing = px + 'px'; };
+    const keep = [cx, W, H, cols, pw, ph], LR = !!lrec, hot = !LR && !!score && zoneAt(score, t).k !== 'k', sp = px => { if ('letterSpacing' in fx) fx.letterSpacing = px + 'px'; };
     cx = fx; W = 1280; H = 720; cols = 4; pw = (1280 - 56 - 24) / 4; ph = 508; OX = 28; OY = 62;
     try {
     fx.setTransform(1.5, 0, 0, 1.5, 0, 0); fx.globalCompositeOperation = 'source-over'; fx.globalAlpha = 1; fx.fillStyle = '#02050a'; fx.fillRect(0, 0, 1280, 720);
     draw(t, now, dt);
     fx.globalCompositeOperation = 'source-over'; fx.textBaseline = 'alphabetic'; fx.textAlign = 'left';
     sp(7); fx.font = "400 17px 'Michroma', sans-serif"; fx.fillStyle = '#4fd8ff'; fx.fillText('SLU-KORET', 28, 40);
-    sp(3); fx.font = `500 12px ${FONT}`; fx.fillStyle = hot ? '#ff3d7f' : '#ffc857'; { const nm = score && score.sections.length > 1 ? secLab(secName) : ''; fx.fillText(nm, 1252 - fx.measureText(nm).width, 40); }
-    if (curSub && score) {
-      const words = curSub.raw ? [curSub.raw] : (score.lines[curSub.li] || { words: [] }).words.map(w => w.w.toUpperCase());
+    sp(3); fx.font = `500 12px ${FONT}`; fx.fillStyle = hot ? '#ff3d7f' : '#ffc857'; { const nm = LR ? 'SPILT LIVE' : score && score.sections.length > 1 ? secLab(secName) : ''; fx.fillText(nm, 1252 - fx.measureText(nm).width, 40); }
+    const SB = LR ? liveSub : curSub && score ? curSub : null;
+    if (SB) {
+      const words = SB.words || (SB.raw ? [SB.raw] : (score.lines[SB.li] || { words: [] }).words.map(w => w.w.toUpperCase()));
       let ws, gap, tot;
       for (const size of [27, 20, 15, 11]) { sp(size * .3); fx.font = `500 ${size}px ${FONT}`; gap = size; ws = words.map(w => fx.measureText(w).width); tot = ws.reduce((a, b) => a + b, 0) + gap * (words.length - 1); if (tot < 1200) break; }
       let x = 640 - tot / 2;
       words.forEach((w, k) => {
-        const on = curSub.raw || k === curSub.wi;
+        const on = SB.raw || k === SB.wi;
         fx.fillStyle = on ? (hot ? '#ff3d7f' : '#d4eefb') : '#6c8fa3'; fx.shadowColor = hot ? '#ff3d7f' : '#4fd8ff'; fx.shadowBlur = on ? 14 : 0;
         fx.fillText(w, x, 632); x += ws[k] + gap;
       });
       fx.shadowBlur = 0;
     }
     sp(0);
-    if (score) {
+    if (LR) { fx.font = `400 11px ${FONT}`; fx.fillStyle = '#ff3d7f'; fx.fillText('● ' + fmt(actx.currentTime - lrec.t0), 28, 702); }
+    else if (score) {
       fx.fillStyle = '#17384c'; fx.fillRect(28, 676, 1224, 2); for (const s of score.sections) fx.fillRect(28 + 1224 * s.t / score.dur, 671, 1, 12);
       fx.fillStyle = hot ? '#ff3d7f' : '#4fd8ff'; fx.fillRect(28, 676, 1224 * t / score.dur, 2);
       fx.font = `400 11px ${FONT}`; fx.fillStyle = '#6c8fa3'; fx.fillText(fmt(t) + ' / ' + fmt(score.dur), 28, 702);
@@ -2571,7 +2574,7 @@ void main() {
   function stopSrc() { for (const n of srcs) { n.onended = null; try { n.stop(); } catch (e) {} } srcs = []; }
   // soft: ny lyd byttes inn midt i avspillingen. Lyden dempes et øyeblikk, og det gamle klinger til det nye tar over.
   function startAt(o, soft) {
-    ended = false; liveLeave(); if (prev) { try { prev.stop(); } catch (e) {} prev = null; } seqPrev = melHead = null;
+    ended = false; lrStop(); liveLeave(); if (prev) { try { prev.stop(); } catch (e) {} prev = null; } seqPrev = melHead = null;
     if (!graph) graph = makeGraph(actx);
     applyMutes(graph, actx, true);
     const now = actx.currentTime, when = now + (soft ? .07 : .04), sum = graph.sum.gain; o = clamp(o, 0, score.dur - .05);
@@ -2587,7 +2590,7 @@ void main() {
   function setBtn() {
     const veil = busy && busyMode !== 'keep';
     $('play').textContent = playing ? 'Pause' : 'Spill'; $('play').classList.toggle('primary', !playing); $('play').disabled = $('sing').disabled = veil;
-    $('sing').classList.toggle('primary', dirty || !stems); $('bigPlay').hidden = (!!stems && !ended) || busy || liveOn; if (ended) $('bigTxt').textContent = 'Hør en gang til';
+    $('sing').classList.toggle('primary', dirty || !stems); $('bigPlay').hidden = (!!stems && !ended) || busy || liveOn || !!lrec; if (ended) $('bigTxt').textContent = 'Hør en gang til';
     document.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', String(act[+b.dataset.v])));
     $('komp').setAttribute('aria-pressed', String(komp)); $('save').disabled = !stems || veil;
   }
@@ -2766,6 +2769,7 @@ void main() {
     }
   }
   $('filmBtn').onclick = () => {
+    if (lrec) return note('Stopp opptaket i «Spill selv» først.');
     if (rec) { if (rec.state === 'recording') rec.stop(); return; }
     if (filmKeep) return filmSave();
     if (!stems) return note('Trykk «Spill» først, så kan stykket filmes.');
@@ -2795,6 +2799,42 @@ void main() {
   $('fullBtn').onclick = () => { $('fullBtn').blur(); setFilm(true); film.requestFullscreen().catch(() => { if (!rec) setFilm(false); }); };
   document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement !== film && !rec) setFilm(false); });
   film.onclick = () => { if (document.fullscreenElement === film) $('play').click(); };
+  // ── opptak av det du spiller selv: lyden og filmen av figurene tas opp samtidig, og etterpå velger du hva som lagres
+  let lrec = null, lrKeep = null, liveSub = null;
+  const lrMime = (list) => window.MediaRecorder ? list.find(m => MediaRecorder.isTypeSupported(m)) : null;
+  const lrAm = lrMime(['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm']), lrVm = canFilm ? lrMime(['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm']) : null;
+  $('lrRow').hidden = !lrAm && !lrVm;
+  if (!lrVm) $('lrNote').textContent = 'Tar opp det du spiller som lydfil.';
+  // hvert opptak meldes ferdig først når stopp-hendelsen kommer, for den kommer etter siste databit
+  function lrStop() { if (lrec && !lrec.stopping) { lrec.stopping = true; for (const r of lrec.recs) if (r.state === 'recording') r.stop(); } }
+  function lrDone() {
+    const L = lrec; lrec = null; clearInterval(L.tick); try { graph.shaper.disconnect(L.dest); } catch (e) {} L.tracks.forEach(t => t.stop());
+    if (L.film) setFilm(false);
+    setBtn();
+    $('lrLbl').textContent = 'Ta opp på nytt'; $('lrBtn').classList.remove('rec');
+    const len = actx.currentTime - L.t0, ext = m => m.includes('mp4') ? (m.startsWith('audio') ? 'm4a' : 'mp4') : 'webm';
+    lrKeep = {}; for (const r of L.recs) if (r.chunks.length) lrKeep[r.kind] = { name: 'slu-koret-live.' + ext(r.mime), blob: new Blob(r.chunks, { type: r.mime.split(';')[0] }) };
+    $('lrAud').hidden = !lrKeep.a; $('lrVid').hidden = !lrKeep.v;
+    $('lrNote').textContent = lrKeep.a || lrKeep.v ? `Opptaket er ${fmt(len)} langt. Velg hva du vil lagre${lrKeep.a && lrKeep.v ? ', eller lagre begge' : ''}.` : 'Opptaket ble tomt.';
+  }
+  $('lrBtn').onclick = async () => {
+    if (lrec) return lrStop();
+    if (rec) return $('lrNote').textContent = 'Vent til filmopptaket av stykket er ferdig.';
+    if (playing) pause();
+    const ctx = AC(); await ctx.resume(); if (!graph) graph = makeGraph(ctx);
+    try { await liveStart(); } catch (e) { return $('lrNote').textContent = 'Lyden kunne ikke startes.'; }
+    const dest = ctx.createMediaStreamDestination(); graph.shaper.connect(dest);
+    const tracks = [...dest.stream.getTracks()], recs = [];
+    const mk = (kind, mime, stream, o) => { const r = new MediaRecorder(stream, { mimeType: mime, ...o }); r.kind = kind; r.mime = mime; r.chunks = []; r.ondataavailable = e => { if (e.data.size) r.chunks.push(e.data); }; r.onstop = () => { r.done = true; if (lrec && lrec.recs.every(x => x.done)) lrDone(); }; recs.push(r); };
+    if (lrAm) mk('a', lrAm, new MediaStream(dest.stream.getAudioTracks()), { audioBitsPerSecond: 192000 });
+    if (lrVm) { setFilm(true); const vt = film.captureStream(30).getVideoTracks(); tracks.push(...vt); mk('v', lrVm, new MediaStream([...vt, ...dest.stream.getAudioTracks()]), { videoBitsPerSecond: 8e6, audioBitsPerSecond: 192000 }); }
+    liveSub = null; sylI = 0; liveShow(); lrKeep = null; $('lrAud').hidden = $('lrVid').hidden = true;
+    lrec = { recs, dest, tracks, film: !!lrVm, t0: ctx.currentTime, tick: setInterval(() => { if (!lrec) return; const s = actx.currentTime - lrec.t0; $('lrLbl').textContent = 'Stopp opptak ' + fmt(s); if (s > 600) lrStop(); }, 250) };
+    recs.forEach(r => r.start(1000)); setBtn(); $('lrLbl').textContent = 'Stopp opptak 0:00'; $('lrBtn').classList.add('rec');
+    $('lrNote').textContent = 'Tar opp. Spill på tangentene, og trykk «Stopp opptak» når du er ferdig. Teksten starter forfra.';
+  };
+  const lrSave = async k => { const f = lrKeep && lrKeep[k]; if (!f) return; try { await saveFile(f.name, f.blob); $('lrNote').textContent = 'Lagret som ' + f.name + '.'; } catch (e) { $('lrNote').textContent = e && e.code === 'declined' ? 'Lagring avbrutt.' : 'Kunne ikke lagre filen her.'; } };
+  $('lrAud').onclick = () => lrSave('a'); $('lrVid').onclick = () => lrSave('v');
 
   // ── melodi per linje: kolonner er stavelser, rader er trinn i skalaen over og under akkordtonen
   const isRave = b => b.k === 'rave' || b.k === 'ravex' || b.k === 'brudd';
@@ -3175,9 +3215,10 @@ void main() {
   function liveShow() {
     const list = liveSyls(), text = $('liveWhat').value === 'tekst', el = $('subs');
     $('vowRow').hidden = text; $('sylRow').hidden = !text;
-    if (!text || !list.length) { $('liveNext').textContent = ''; return; }
+    if (!text || !list.length) { $('liveNext').textContent = ''; liveSub = null; return; }
     const cur = list[(sylI + list.length - 1) % list.length], nx = list[sylI % list.length];
     $('liveNext').textContent = `Neste ord: «${curLines[nx.li].words[nx.wi].w}» · stavelse ${sylI % list.length + 1} av ${list.length}`;
+    if (sylI) { const w = curLines[cur.li].words; liveSub = { words: w.map(x => x.w.toUpperCase()), wi: cur.wi }; }
     if (liveOn && sylI) { el.textContent = ''; curLines[cur.li].words.forEach((w, k) => { el.append(Object.assign(document.createElement(k === cur.wi ? 'b' : 'span'), { textContent: w.w }), ' '); }); }
   }
   // avslutter stavelsen en figur synger (konsonantene etter vokalen, så stillhet) og gir tiden til den er ferdig
@@ -3531,6 +3572,7 @@ void main() {
     for (const k of TABS) { $('tab-' + k).hidden = k !== t; $('tabbtn-' + k).setAttribute('aria-selected', String(k === t)); $('tabbtn-' + k).tabIndex = k === t ? 0 : -1; }
     store.set('fane', t); if (focus) $('tabbtn-' + t).focus(); if (t === 'mel') drawMel(); if (t === 'fx') drawFx(pos);
     if (t !== 'lab') labQuiet();
+    if (t !== 'live') lrStop();
     if (t !== 'live' && t !== 'lab' && liveOn) { liveLeave(); if (!init) setBtn(); }
     if (t === 'live' || t === 'lab') { liveShow(); labUI(); if (!init) liveStart().then(() => { if (t === 'lab') labTap(); }, e => { $(t === 'lab' ? 'labRead' : 'liveNote').textContent = 'Lyden kunne ikke startes: ' + (e && e.message); }); }
   }
@@ -3551,7 +3593,7 @@ void main() {
     if (!filmMode && cv.clientWidth !== W) layout();
     if (playing) pos = clamp(actx.currentTime - t0 - (actx.outputLatency || 0), 0, score.dur);
     if (liveOn) liveFrame(dt); else { for (let v = 0; v < 4; v++) advance(v, pos, dt); hud(pos); }
-    if (filmMode) drawFilm(pos, now, dt); else draw(liveOn ? 0 : pos, now, dt); drawTL(pos); seqTick(pos); melTick(); if (playing && !$('tab-fx').hidden) drawFx(pos);
+    if (filmMode) drawFilm(lrec ? 0 : pos, now, dt); else draw(liveOn ? 0 : pos, now, dt); drawTL(pos); seqTick(pos); melTick(); if (playing && !$('tab-fx').hidden) drawFx(pos);
     if (!$('tab-lab').hidden) { drawLab(now); drawSpecgram(); }
   }
   layout(); frame();
