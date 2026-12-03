@@ -128,7 +128,10 @@
   .seq .cell { padding: 0; height: 30px; border-color: var(--line); background: var(--panel); color: var(--bg); font-size: 12px; font-weight: 600; letter-spacing: 0; }
   .seq .cell.beat { border-color: #2a5670; }
   .seq .cell[aria-pressed="true"] { background: var(--c); border-color: var(--c); }
-  .seq .cell.now { outline: 2px solid var(--ink); outline-offset: -1px; }
+  .seq { position: relative; }
+  .seq .cell.now { outline: 1px solid var(--ink); outline-offset: -1px; }
+  .seq .ph { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: var(--ink); box-shadow: 0 0 8px var(--ink); pointer-events: none; will-change: transform; }
+  .seq .ph[hidden] { display: none; }
   .arr { display: grid; gap: 6px; }
   .arow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); }
   .arow .num { width: 1.6em; color: var(--phos); font-weight: 600; }
@@ -2766,12 +2769,16 @@ void main() {
     for (const c of seqCells) { const v = P[c.r][c.st]; c.el.setAttribute('aria-pressed', v ? 'true' : 'false'); c.el.textContent = c.r === 'b' || c.r === 'a' ? NOTE5[v] || '' : ''; }
     $('seqFill').checked = P.fill !== false; $('seqNote').textContent = seqOk() ? 'Eget mønster.' : 'Viser det automatiske mønsteret. Første trykk gjør det til ditt eget.';
   }
-  // markerer trinnet som spilles akkurat nå i ravedelen
+  // en linje glir bortover rutenettet i takt med det som spilles (ravedelen i stykket, eller «Hør mønsteret»), og trinnet under den markeres
   function seqTick(t) {
-    const Z = playing && score ? zoneAt(score, t) : null, col = Z && Z.k === 'r' ? Math.floor((t - Z.t) / (15 / score.bpm)) % 16 : -1;
-    if (col === seqCol || !seqBuilt) return;
-    for (const c of seqCells) if (c.st === seqCol || c.st === col) c.el.classList.toggle('now', c.st === col);
-    seqCol = col;
+    if (!seqBuilt) return;
+    let f = -1;
+    if (seqPrev) { const e = actx.currentTime - seqPrev.t0; if (e >= seqPrev.dur) seqPrev = null; else if (e >= 0) f = e / seqPrev.s16 % 16; }
+    if (f < 0 && !seqPrev) { const Z = playing && score ? zoneAt(score, t) : null; if (Z && Z.k === 'r' && t >= Z.t) f = (t - Z.t) / (15 / score.bpm) % 16; }
+    const col = f < 0 ? -1 : Math.floor(f);
+    if (col !== seqCol) { for (const c of seqCells) if (c.st === seqCol || c.st === col) c.el.classList.toggle('now', c.st === col); seqCol = col; }
+    seqHead.hidden = f < 0;
+    if (f >= 0 && !$('tab-seq').hidden) { const a = seqCells[0].el, b = seqCells[15].el, x0 = a.offsetLeft - 2; seqHead.style.transform = `translateX(${x0 + f / 16 * (b.offsetLeft + b.offsetWidth + 2 - x0)}px)`; }
   }
   const mcv = $('melCv'), mx = mcv.getContext('2d'), STEPS = [6, 5, 4, 3, 2, 1, 0, -1, -2, -3], MH = 200, MX0 = 34, sylsOf = l => l.words.flatMap(w => w.syls), labsOf = l => l.words.flatMap(w => w.syls.map((_, i) => i ? '–' : w.w));   // ordet står på første stavelse, strek på resten
   function drawMel() {
@@ -2799,7 +2806,11 @@ void main() {
       mx.fillStyle = q.st ? '#d4eefb' : '#6c8fa3'; mx.fillText(labs[k].slice(0, Math.max(2, Math.floor(cw / 6.5))), x + cw / 2, gh + 13);
       px = x + cw / 2; py = cy;
     });
+    // linjen som følger «Hør linjen»: én stavelse per slag
+    if (melHead && melHead.line === melLine) { const f = (actx.currentTime - melHead.t0 - .3) / .44; if (f >= 0 && f <= n) { const x = MX0 + f * cw; mx.strokeStyle = '#d4eefb'; mx.lineWidth = 2; mx.shadowColor = '#d4eefb'; mx.shadowBlur = 8; mx.beginPath(); mx.moveTo(x, 0); mx.lineTo(x, gh); mx.stroke(); mx.shadowBlur = 0; mx.lineWidth = 1; } }
   }
+  let melHead = null;
+  function melTick() { if (!melHead) return; if (actx.currentTime - melHead.t0 > melHead.dur) melHead = null; if (!$('tab-mel').hidden) drawMel(); }
   function setMel(a) { if (a && a.some(x => x)) MELO[melLine] = a; else delete MELO[melLine]; store.set('melodi', JSON.stringify(MELO)); changed(); }
   const melPaint = e => {
     const r = mcv.getBoundingClientRect(), L = curLines[melLine]; if (!L) return;
@@ -2836,6 +2847,7 @@ void main() {
     const b = actx.createBuffer(1, r.parts[2].length, SR), g = actx.createGain(), src = actx.createBufferSource(); b.getChannelData(0).set(r.parts[2]);
     if (prev) try { prev.stop(); } catch (e) {}
     g.gain.value = .8 / r.peak; src.buffer = b; src.connect(g); g.connect(actx.destination); src.start(); prev = src;
+    melHead = { t0: actx.currentTime + (actx.outputLatency || 0), dur: b.duration, line: melLine }; src.onended = () => { if (prev === src && melHead) melHead.dur = 0; };
   };
   addEventListener('resize', drawMel);
 
@@ -2918,7 +2930,7 @@ void main() {
 
   // ── tromme- og bass-sequencer: én takt i 16 trinn. Viser det automatiske mønsteret til brukeren gjør det til sitt eget.
   const ROWS = [['k', 'Stortromme', '#ff3d7f'], ['s', 'Skarptromme', '#ffc857'], ['h', 'Hi-hat', '#4fd8ff'], ['o', 'Åpen hi-hat', '#9fe8ff'], ['b', 'Bass', '#86ff6a'], ['a', 'Syrelinje', '#c58bff']], NOTE5 = ['', '1', '3', '5', '7', '8'];
-  let seqCells = [], seqCol = -1;
+  let seqCells = [], seqCol = -1, seqPrev = null, seqHead = null;
   const curPat = () => seqOk() ? SEQ : defPat || (defPat = SCORE.build('la la la la', { style: 'rave', lang: 'en', seed }).pat);
   function buildSeq() {
     const root = $('seq'); root.textContent = ''; seqCells = [];
@@ -2931,6 +2943,7 @@ void main() {
         el.onclick = () => seqEdit(r, st); root.append(el); seqCells.push({ el, r, st });
       }
     }
+    seqHead = document.createElement('i'); seqHead.className = 'ph'; seqHead.hidden = true; root.append(seqHead);
     seqBuilt = true; drawSeq();
   }
   const seqOwn = () => { if (!seqOk()) { const P = curPat(); for (const [k] of ROWS) SEQ[k] = P[k].slice(); SEQ.fill = P.fill !== false; SEQ.on = true; } };
@@ -2954,6 +2967,7 @@ void main() {
     for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch), dr = ch ? r.R : r.L; for (let i = 0; i < n; i++) d[i] = Math.tanh((dr[a + i] * MIXS.drum + r.bass[a + i] * MIXS.bass + r.acid[a + i] * MIXS.acid) * 1.1); }
     if (prev) try { prev.stop(); } catch (e) {}
     const g = actx.createGain(), src = actx.createBufferSource(); g.gain.value = .8; src.buffer = buf; src.connect(g); g.connect(actx.destination); src.start(); prev = src;
+    seqPrev = { t0: actx.currentTime + (actx.outputLatency || 0), dur: n / SR, s16: 15 / sc.bpm }; src.onended = () => { if (prev === src) seqPrev = null; };
   };
   buildSeq();
 
@@ -3134,7 +3148,7 @@ void main() {
   }
   function liveDown(key, midi, vel = .9) {
     if (held.has(key) || midi < 24 || midi > 100) return; held.set(key, midi); drawKeys();
-    liveStart().then(() => { if (!held.has(key)) return; liveEnter(); trigger(key, midi, vel); }, e => { $('liveNote').textContent = 'Lyden kunne ikke startes: ' + (e && e.message); });
+    liveStart().then(() => { const tap = !held.has(key); if (tap) { held.set(key, midi); drawKeys(); } liveEnter(); trigger(key, midi, vel); if (tap) setTimeout(() => liveUp(key), 240); }, e => { $('liveNote').textContent = 'Lyden kunne ikke startes: ' + (e && e.message); });
   }
   function liveUp(key) { if (!held.delete(key)) return; if (live) for (let v = 0; v < 4; v++) if (LV[v].key === key) release(v); drawKeys(); }
   // tangentene: tre oktaver fra C3. Bokstavene viser hvilke taster på datamaskinen som spiller oktaven som er valgt.
@@ -3161,7 +3175,8 @@ void main() {
     root.onpointermove = e => { if (!ptr.has(e.pointerId)) return; const k = at(e), m = k && root.contains(k) ? +k.dataset.m : null, was = ptr.get(e.pointerId); if (m === was) return; if (was !== null) liveUp('p' + e.pointerId + ':' + was); ptr.set(e.pointerId, m); if (m !== null) liveDown('p' + e.pointerId + ':' + m, m); };
     root.onpointerup = root.onpointercancel = e => { if (!ptr.has(e.pointerId)) return; const was = ptr.get(e.pointerId); if (was !== null) liveUp('p' + e.pointerId + ':' + was); ptr.delete(e.pointerId); };
   }
-  const typing = () => /TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName);
+  // bare ekte skrivefelt sperrer bokstavtastene; en nedtrekksliste eller glidebryter som har fokus etter et valg gjør det ikke
+  const typing = () => { const a = document.activeElement; return !!a && (a.tagName === 'TEXTAREA' || a.isContentEditable || (a.tagName === 'INPUT' && !/^(range|checkbox|radio|button)$/.test(a.type))); };
   addEventListener('keydown', e => {
     if ($('tab-live').hidden || typing() || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.code in KEYS) { e.preventDefault(); if (!e.repeat) liveDown('k' + e.code, baseM() + KEYS[e.code]); }
@@ -3469,7 +3484,7 @@ void main() {
     if (!filmMode && cv.clientWidth !== W) layout();
     if (playing) pos = clamp(actx.currentTime - t0 - (actx.outputLatency || 0), 0, score.dur);
     if (liveOn) liveFrame(dt); else { for (let v = 0; v < 4; v++) advance(v, pos, dt); hud(pos); }
-    if (filmMode) drawFilm(pos, now, dt); else draw(liveOn ? 0 : pos, now, dt); drawTL(pos); seqTick(pos); if (playing && !$('tab-fx').hidden) drawFx(pos);
+    if (filmMode) drawFilm(pos, now, dt); else draw(liveOn ? 0 : pos, now, dt); drawTL(pos); seqTick(pos); melTick(); if (playing && !$('tab-fx').hidden) drawFx(pos);
     if (!$('tab-lab').hidden) { drawLab(now); drawSpecgram(); }
   }
   layout(); frame();
