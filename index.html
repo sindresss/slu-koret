@@ -23,6 +23,8 @@
   html, body { background: var(--bg); overflow-x: clip; }
   /* lagt til på Hjem-skjermen: innholdet skal ikke synes bak klokken og kameraøya når siden rulles */
   body::before { content: ''; position: fixed; inset: 0 0 auto 0; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 20; pointer-events: none; }
+  /* under statuslinjen toner innholdet ut i stedet for å skimtes uskarpt gjennom kanten */
+  @media (display-mode: standalone) { body::after { content: ''; position: fixed; left: 0; right: 0; top: env(safe-area-inset-top, 0px); height: 14px; background: linear-gradient(var(--bg), transparent); z-index: 20; pointer-events: none; } }
   /* knapper, faner og ledetekster skal ikke kunne markeres som tekst ved et langt trykk */
   button, label, summary, h1, h2, .lab, .tabs, .who, .seq, .keys { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   input, textarea { -webkit-user-select: text; user-select: text; }
@@ -197,7 +199,7 @@
 <main class="wrap">
   <header class="top">
     <h1>SLU-KORET</h1>
-    <button id="ver" type="button" class="link ver" data-ver="48" title="Last siden på nytt">v48</button>
+    <button id="ver" type="button" class="link ver" data-ver="49" title="Last siden på nytt">v49</button>
   </header>
   <div class="stage">
     <canvas id="stage" aria-label="Fire figurer som 3D-modeller, med røret, tungen, leppene og strupen synlig inni mens de synger. Trykk på en figur for å høre den stemmen alene, dra for å dreie modellene."></canvas>
@@ -996,6 +998,10 @@ const SCORE = (() => {
   }
   const SEQOFF = [null, 0, 3, 7, 10, 12];   // sequencerens tonevalg: grunntone, ters, kvint, septim, oktav
   const DMIN = [2, 4, 5, 7, 9, 10, 0]; let SCALE = new Set(DMIN); const susp = m => SCALE.has((m + 1) % 12) ? m + 1 : m + 2, up = (m, k) => { for (; k > 0; k--) m = susp(m); for (; k < 0; k++) m = SCALE.has((m + 11) % 12) ? m - 1 : m - 2; return m; };
+  // en tegnet melodi skal ikke krysse de andre stemmene: den som havner på feil side, flyttes til neste akkordtone.
+  // ms er tonene fra øverste til nederste stemme, mi er stemmen som synger melodien.
+  const pcOf = x => ((x % 12) + 12) % 12, chordPcs = c => new Set(c.map(pcOf)), toward = (m, pcs, d) => { let x = m + d; for (let i = 0; i < 12 && !pcs.has(pcOf(x)); i++) x += d; return x; };
+  const uncross = (ms, mi, pcs) => { for (let i = mi - 1; i >= 0; i--) while (ms[i] <= ms[i + 1]) ms[i] = toward(ms[i], pcs, 1); for (let i = mi + 1; i < ms.length; i++) while (ms[i] >= ms[i - 1]) ms[i] = toward(ms[i], pcs, -1); return ms; };
 
   // oktavvalg per stemme legges på etterpå, så det gjelder alle toner og glidninger
   function build(text, opt = {}) {
@@ -1151,9 +1157,10 @@ const SCORE = (() => {
       for (let k = 1; k < n; k++) tk.push(tk[k - 1] + per * wt[k - 1] * wn);
       syl.forEach((x, k) => {
         const last = k === n - 1, ch = last ? finCh : SEQ[(Math.floor(k / 2) + sl) % SEQ.length], a = (.58 + .32 * Math.sin(Math.PI * (k + 1) / (n + 1))) * (x.s.st ? 1.1 : x.s.fn ? .86 : .96);
+        const ms = act.map(v => stK && v === top ? up(CH1[ch][v], stK[k] || 0) : v === top && k === n - 2 ? susp(CH1[finCh][v]) : CH1[ch][v]);
+        if (stK) uncross(ms.reverse(), 0, chordPcs(CH1[ch])).reverse();
         act.forEach((v, i) => {
-          const m = stK && v === top ? up(CH1[ch][v], stK[k] || 0) : v === top && k === n - 2 ? susp(CH1[finCh][v]) : CH1[ch][v];
-          ns[i].push({ syl: x.s, t: tk[k], d: last ? lastD : tk[k + 1] - tk[k], m, amp: last ? .8 : a, tense: .72, glide: .04 });
+          ns[i].push({ syl: x.s, t: tk[k], d: last ? lastD : tk[k + 1] - tk[k], m: ms[i], amp: last ? .8 : a, tense: .72, glide: .04 });
         });
         subs.push({ t: tk[k], li: lix, wi: x.wi });
       });
@@ -1230,9 +1237,11 @@ const SCORE = (() => {
       syl.forEach((x, k) => {
         const tt = t0 + on[k] * s16, last = k === n - 1, cb = (b + Math.floor(on[k] / 16)) % NP;
         const gap = (last ? RAVE.lastD : on[k + 1] - on[k]) * s16;
+        const ms = [0, 1, 2, 3].map(v => last && v === 0 ? mel[0] : stK && v === 2 ? up(CH2[cb][v], stK[k] || 0) : RAVE.mel ? up(CH2[cb][v], RAVE.mel[k % RAVE.mel.length]) : CH2[cb][v]);
+        if (stK) uncross(ms, 2, chordPcs(CH2[cb]));
         for (let v = 0; v < 4; v++) {
-          if (last && v === 0) ns[v].push({ syl: x.s, t: tt, d: (lb * 16 - on[k] + 13) * s16, m: mel[0], amp: 1, tense: .76, glide: .03, vib: .02 });
-          else ns[v].push({ syl: x.s, t: tt, d: gap * (x.s.st ? RAVE.gapSt : RAVE.gapWk), m: stK && v === 2 ? up(CH2[cb][v], stK[k] || 0) : RAVE.mel ? up(CH2[cb][v], RAVE.mel[k % RAVE.mel.length]) : CH2[cb][v], amp: x.s.st ? 1 : x.s.fn ? .72 : .84, tense: RAVE.tense, glide: RAVE.glide });
+          if (last && v === 0) ns[v].push({ syl: x.s, t: tt, d: (lb * 16 - on[k] + 13) * s16, m: ms[0], amp: 1, tense: .76, glide: .03, vib: .02 });
+          else ns[v].push({ syl: x.s, t: tt, d: gap * (x.s.st ? RAVE.gapSt : RAVE.gapWk), m: ms[v], amp: x.s.st ? 1 : x.s.fn ? .72 : .84, tense: RAVE.tense, glide: RAVE.glide });
         }
         subs.push({ t: tt, li: lix, wi: x.wi });
       });
@@ -3102,6 +3111,8 @@ void main() {
     store.set('arrangement', JSON.stringify(ARRS)); changed();
   }
   let arrWant = null;
+  // en fjernet del kan hentes tilbake med «Angre» ved siden av «Legg til del», til man gjør noe annet i fanen
+  const arrUndo = () => undoable($('arrAddBtn'), () => ({ a: ARRS, s: $('style').value }), p => { ARRS = p.a; store.set('arrangement', JSON.stringify(ARRS)); $('style').value = p.s; store.set('style', p.s); raveForget(); changed(); });
   function drawArr() {
     const root = $('arr'); if (!root) return;
     const SEL = 'select,input,button', ae = document.activeElement, rowEl = ae && ae.closest ? ae.closest('#arr .arow') : null;
@@ -3121,7 +3132,7 @@ void main() {
       const btn = (t, lab, f, off) => { const e = mk('button', 'quiet sq', t); e.type = 'button'; e.setAttribute('aria-label', lab); e.disabled = !!off; e.onclick = f; row.append(e); };
       btn('▲', `Flytt del ${i + 1} opp`, () => { arrWant = { row: i - 1, ctl: -3 }; arrEdit(a => { a.splice(i - 1, 0, a.splice(i, 1)[0]); }); }, i === 0);
       btn('▼', `Flytt del ${i + 1} ned`, () => { arrWant = { row: i + 1, ctl: -2 }; arrEdit(a => { a.splice(i + 1, 0, a.splice(i, 1)[0]); }); }, i === A.length - 1);
-      btn('✕', `Fjern del ${i + 1}`, () => { arrWant = { row: i, ctl: -1 }; arrEdit(a => { a.splice(i, 1); }); }, A.length === 1);
+      btn('✕', `Fjern del ${i + 1}`, () => { arrUndo(); arrWant = { row: i, ctl: -1 }; arrEdit(a => { a.splice(i, 1); }); }, A.length === 1);
       root.append(row);
     });
     if (foc && root.children.length) {
@@ -3264,9 +3275,15 @@ void main() {
     }
     liveShow();
   }
+  // ?debug: mål forsinkelsen fra trykk til lyd, del for del, og vis tallene under tangentene
+  const DBG = /[?&]debug\b/.test(location.search); let fAvg = .016, fMax = 0, evLag = 0;
+  const dbgShow = () => { if (DBG && actx) $('liveNote').textContent = `${actx.sampleRate} Hz · buffer ${Math.round((actx.baseLatency || 0) * 1000)} ms · ut ${Math.round((actx.outputLatency || 0) * 1000)} ms · trykk ${Math.round(evLag)} ms · bilde ${Math.round(fAvg * 1000)}/${Math.round(fMax * 1000)} ms`; };
   function liveDown(key, midi, vel = .9) {
-    if (held.has(key) || midi < 24 || midi > 100) return; held.set(key, midi); drawKeys();
-    liveStart().then(() => { const tap = !held.has(key); if (tap) { held.set(key, midi); drawKeys(); } liveEnter(); trigger(key, midi, vel); if (tap) setTimeout(() => liveUp(key), 240); }, e => { $('liveNote').textContent = 'Lyden kunne ikke startes: ' + (e && e.message); });
+    if (held.has(key) || midi < 24 || midi > 100) return; held.set(key, midi);
+    // når motoren alt går, sendes tonen med en gang i samme hendelse; tangenten tegnes etterpå
+    const go = () => { const tap = !held.has(key); if (tap) held.set(key, midi); liveEnter(); trigger(key, midi, vel); drawKeys(); dbgShow(); if (tap) setTimeout(() => liveUp(key), 240); };
+    if (live) return go();
+    drawKeys(); liveStart().then(go, e => { $('liveNote').textContent = 'Lyden kunne ikke startes: ' + (e && e.message); });
   }
   function liveUp(key) { if (!held.delete(key)) return; if (live) for (let v = 0; v < 4; v++) if (LV[v].key === key) release(v); drawKeys(); }
   // tangentene: tre oktaver fra C3. Bokstavene viser hvilke taster på datamaskinen som spiller oktaven som er valgt.
@@ -3288,7 +3305,7 @@ void main() {
   }
   {
     const root = $('keys'), ptr = new Map(), at = e => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest ? el.closest('.key') : null; };
-    root.onpointerdown = e => { const k = at(e); if (!k) return; e.preventDefault(); try { root.setPointerCapture(e.pointerId); } catch (err) {} const m = +k.dataset.m; ptr.set(e.pointerId, m); liveDown('p' + e.pointerId + ':' + m, m); };
+    root.onpointerdown = e => { const k = at(e); if (!k) return; e.preventDefault(); try { root.setPointerCapture(e.pointerId); } catch (err) {} const m = +k.dataset.m; evLag = performance.now() - e.timeStamp; ptr.set(e.pointerId, m); liveDown('p' + e.pointerId + ':' + m, m); };
     // dra over tangentene for å gli fra tone til tone
     root.onpointermove = e => { if (!ptr.has(e.pointerId)) return; const k = at(e), m = k && root.contains(k) ? +k.dataset.m : null, was = ptr.get(e.pointerId); if (m === was) return; if (was !== null) liveUp('p' + e.pointerId + ':' + was); ptr.set(e.pointerId, m); if (m !== null) liveDown('p' + e.pointerId + ':' + m, m); };
     root.onpointerup = root.onpointercancel = e => { if (!ptr.has(e.pointerId)) return; const was = ptr.get(e.pointerId); if (was !== null) liveUp('p' + e.pointerId + ':' + was); ptr.delete(e.pointerId); };
@@ -3548,7 +3565,8 @@ void main() {
       const p = await unpack(decodeURIComponent(m[1])); if (!p || p.app !== 'slu-koret') throw new Error('ukjent');
       // eget arbeid tas vare på før lenken åpnes, men ikke når det som står der selv kom fra en lenke (da ville det første bli overskrevet)
       const mine = store.get('tekst'); let kept = false;
-      if (mine && mine !== p.tekst && !linked) { const L = lib(); L['Mitt forrige arbeid'] = projGet(); store.set('prosjekter', JSON.stringify(L)); kept = (lib()['Mitt forrige arbeid'] || {}).tekst === mine; }
+      if (mine && mine !== p.tekst && !linked) { const L = lib(), B = 'Mitt forrige arbeid'; if (L[B] && L[B].tekst !== mine) { let i = 2; while (L[B + ' ' + i]) i++; L[B + ' ' + i] = L[B]; }   // et eldre «forrige arbeid» flyttes til et ledig navn i stedet for å bli overskrevet
+        L[B] = projGet(); store.set('prosjekter', JSON.stringify(L)); kept = (lib()['Mitt forrige arbeid'] || {}).tekst === mine; }
       projSet(p); linked = true; store.set('lenket', '1'); drawLib(); showTab('tekst');
       if (!stems) $('bigTxt').textContent = p.navn ? `Hør «${$('projName').value}»` : 'Hør sangen du har fått';
       linkMsg = 'Åpnet et delt prosjekt.' + (stems ? '' : ' Trykk «Spill» for å høre det.') + (kept ? ' Det du holdt på med, ligger som «Mitt forrige arbeid» under «Lagre og del».' : '');   // vises også når lyden er laget
@@ -3604,7 +3622,7 @@ void main() {
   let lastT = performance.now() / 1000;
   function frame() {
     requestAnimationFrame(frame);
-    const now = performance.now() / 1000, dt = Math.min(.1, now - lastT); lastT = now;
+    const now = performance.now() / 1000, dt = Math.min(.1, now - lastT); lastT = now; if (DBG) { fAvg += (dt - fAvg) * .05; fMax = Math.max(fMax * .99, dt); }
     if (!filmMode && cv.clientWidth !== W) layout();
     if (playing) pos = clamp(actx.currentTime - t0 - (actx.outputLatency || 0), 0, score.dur);
     if (liveOn) liveFrame(dt); else { for (let v = 0; v < 4; v++) advance(v, pos, dt); hud(pos); }
