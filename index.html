@@ -457,7 +457,7 @@
 <main class="wrap">
   <header class="top">
     <h1 class="brand"><span aria-hidden="true">SLU-</span><span class="apps" role="group" aria-label="Velg SLU-koret eller SLU-studio"><button id="modeKor" type="button" aria-pressed="true" aria-label="SLU-koret">KORET</button><i aria-hidden="true">/</i><button id="modeStu" type="button" aria-pressed="false" aria-label="SLU-studio">STUDIO</button></span></h1>
-    <button id="ver" type="button" class="link ver" data-ver="59" title="Last siden på nytt">v59</button>
+    <button id="ver" type="button" class="link ver" data-ver="60" title="Last siden på nytt">v60</button>
   </header>
   <div class="stage">
     <canvas id="stage" aria-label="Fire figurer som 3D-modeller, med røret, tungen, leppene og strupen synlig inni mens de synger. Trykk på en figur for å høre den stemmen alene, dra for å dreie modellene."></canvas>
@@ -2745,6 +2745,8 @@ const STUDIO_SEQ = (() => {
     P.follow = tr => { delete P.q[tr]; if (P.scene >= 0) P.slots[tr] = { ...P.slots[tr], want: P.scene }; };
     P.launchScene = sc => { P.qScene = sc; };
     P.stopAll = () => { for (const t of M.TRACKS) P.q[t] = -1; P.qScene = null; P.song = null; };
+    // helt stille og tømt kø: neste ▶ starter på nytt fra delen man står i
+    P.reset = () => { P.q = {}; P.qScene = null; P.song = null; P.bar = 0; P.scene = -1; P.done = false; for (const t of M.TRACKS) P.slots[t] = { sc: -1, start: 0 }; };
     P.playSong = () => { P.song = { i: 0, bar: 0 }; P.qScene = null; };
     function startScene(sc, st) {
       P.scene = sc; P.sceneStart = P.bar; P.log.push({ bar: P.bar, sc });
@@ -4755,8 +4757,7 @@ const STUDIO_ENGINE = (() => {
     if (E.onState) E.onState();
   }
   function stop() {
-    if (!E.ready) return; E.playing = false; E.sched.stop(); const now = E.ctx.currentTime; E.D.stop(now); E.player.stopAll(); E.player.bar = 0;
-    for (const t of M.TRACKS) E.player.slots[t] = { sc: -1, start: 0 }; E.player.scene = -1;
+    if (!E.ready) return; E.playing = false; E.sched.stop(); const now = E.ctx.currentTime; E.D.stop(now); E.player.reset();
     for (const k of Object.keys(E.G.bus)) { const g = E.G.bus[k].pump.gain; g.cancelScheduledValues(now); g.setValueAtTime(1, now); }
     if (wake) { wake.release().catch(() => {}); wake = null; }
     if (E.onState) E.onState();
@@ -4926,7 +4927,7 @@ const STUDIO_ENGINE = (() => {
   async function togglePlay() {
     await ensure();
     if (E.playing) { EN.stop(); return; }
-    const p = E.player, any = Object.keys(p.q).length || p.qScene !== null || p.song;
+    const p = E.player, any = Object.values(p.q).some(v => v >= 0) || p.qScene !== null || p.song;
     if (!any) p.launchScene(sel.sc);
     EN.play();
     if (!M.TRACKS.some(t => st.clips[t + ':' + sel.sc])) note('«' + st.scenes[sel.sc].name + '» er tom. Legg til et spor, så høres det med en gang.');
