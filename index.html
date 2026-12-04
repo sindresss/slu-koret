@@ -439,15 +439,25 @@
   .studio button.part.add { min-width: 0; height: 48px; align-self: center; font-size: 15px; font-weight: 500; }
   .studio .shead .hint { margin-top: 2px; }
   .studio .shead { align-items: flex-start; }
+  /* toppen: SLU-KORET / STUDIO er både navnet og valget mellom de to, på samme adresse */
+  h1.brand { display: inline-flex; align-items: baseline; font-size: 14px; letter-spacing: .26em; white-space: nowrap; }
+  h1.brand .apps { display: inline-flex; align-items: baseline; }
+  h1.brand i { font-style: normal; color: var(--line); margin: 0 .35em 0 .1em; letter-spacing: 0; }
+  .top h1.brand button, .studio .top h1.brand button { all: unset; cursor: pointer; font: inherit; letter-spacing: inherit; color: var(--dim); padding: 6px 0 4px; border-bottom: 2px solid transparent; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .top h1.brand button:hover, .studio .top h1.brand button:hover { color: var(--ink); background: none; }
+  .top h1.brand button[aria-pressed="true"], .studio .top h1.brand button[aria-pressed="true"] { color: var(--cyan); border-bottom-color: var(--cyan); cursor: default; }
+  .top h1.brand button:focus-visible { outline: 1px solid var(--cyan); outline-offset: 3px; }
+  .studio .top h1.brand { font-size: 14px; letter-spacing: .26em; }
+  .studio .top #stuMenu { margin-left: auto; }
+  @media (max-width: 400px) { h1.brand, .studio .top h1.brand { font-size: 13px; letter-spacing: .2em; } }
   .studio .toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 45; max-width: min(92vw, 520px); padding: 10px 16px; border-radius: 12px; background: rgb(30 42 54 / .96); color: var(--ink); font-size: 14px; line-height: 1.35; box-shadow: 0 6px 24px rgb(0 0 0 / .45); transition: opacity .25s; pointer-events: none; }
   .studio .toast.gone { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
 </style>
 <div id="pull" aria-hidden="true">Dra for å oppdatere</div>
 <main class="wrap">
   <header class="top">
-    <h1>SLU-KORET</h1>
-    <div class="modesw" id="modeSw" role="group" aria-label="Modus" hidden><button id="modeKor" type="button" aria-pressed="true">Kor</button><button id="modeStu" type="button" aria-pressed="false">Studio</button></div>
-    <button id="ver" type="button" class="link ver" data-ver="58" title="Last siden på nytt">v58</button>
+    <h1 class="brand"><span aria-hidden="true">SLU-</span><span class="apps" role="group" aria-label="Velg SLU-koret eller SLU-studio"><button id="modeKor" type="button" aria-pressed="true" aria-label="SLU-koret">KORET</button><i aria-hidden="true">/</i><button id="modeStu" type="button" aria-pressed="false" aria-label="SLU-studio">STUDIO</button></span></h1>
+    <button id="ver" type="button" class="link ver" data-ver="59" title="Last siden på nytt">v59</button>
   </header>
   <div class="stage">
     <canvas id="stage" aria-label="Fire figurer som 3D-modeller, med røret, tungen, leppene og strupen synlig inni mens de synger. Trykk på en figur for å høre den stemmen alene, dra for å dreie modellene."></canvas>
@@ -650,8 +660,7 @@
 </main>
 <section class="studio" id="studio" hidden aria-label="Studio">
   <header class="top">
-    <h1>SLU-STUDIO</h1>
-    <div class="modesw" role="group" aria-label="Modus"><button id="stuKor" type="button" aria-pressed="false">Kor</button><button type="button" aria-pressed="true" disabled>Studio</button></div>
+    <h1 class="brand"><span aria-hidden="true">SLU-</span><span class="apps" role="group" aria-label="Velg SLU-koret eller SLU-studio"><button id="stuKor" type="button" aria-pressed="false" aria-label="SLU-koret">KORET</button><i aria-hidden="true">/</i><button id="stuSelf" type="button" aria-pressed="true" aria-label="SLU-studio">STUDIO</button></span></h1>
   </header>
   <nav class="stu-views" id="stuViews" role="tablist" aria-label="Visninger"></nav>
   <div id="stuBody"></div>
@@ -4461,6 +4470,7 @@ if (typeof module !== 'undefined') module.exports = STUDIO_SEQ;
 
   $('lyrics').value = store.get('tekst') || DEMO.no;
   score = preview() || SCORE.build(DEMO.en);
+  const linkAtStart = /^#p=/.test(location.hash);   // studioet skal ikke ta over når en delt Kor-lenke åpnes
   setBtn(); bpmShow(); openLink();
 
   let lastT = performance.now() / 1000;
@@ -4473,9 +4483,9 @@ if (typeof module !== 'undefined') module.exports = STUDIO_SEQ;
     if (filmMode) drawFilm(lrec ? 0 : pos, now, dt); else draw(liveOn ? 0 : pos, now, dt); drawTL(pos); seqTick(pos); melTick(); if (playing && !$('tab-fx').hidden) drawFx(pos);
     if (!$('tab-lab').hidden) { drawLab(now); drawSpecgram(); }
   }
-  // studiomodus (bak ?studio) ligger over siden: da står tegningen her stille, og lyden fra Kor-modus stoppes
+  // studiomodus ligger over siden: da står tegningen her stille, og lyden fra Kor-modus stoppes
   const frame0 = frame; frame = function () { if (document.body.classList.contains('in-studio')) { requestAnimationFrame(frame); lastT = performance.now() / 1000; return; } frame0(); };
-  window.SLU_CORE = { quiet: () => { if (playing) pause(); liveLeave(); lrStop(); }, lines: () => curLines, kit: kitFor, store, saveFile, key: () => +$('key').value, bpm: () => bpmVal,
+  window.SLU_CORE = { linkAtStart, quiet: () => { if (playing) pause(); liveLeave(); lrStop(); }, lines: () => curLines, kit: kitFor, store, saveFile, key: () => +$('key').value, bpm: () => bpmVal,
     link: async () => location.origin + location.pathname + '?studio=1#p=' + await pack(projSlim()), projName: () => $('projName').value.trim(),
     // studioet kan endre teksten; Kor-modus regner seg opp igjen først når man går tilbake dit (ikke midt i en loop)
     text: () => $('lyrics').value, setText: t => { $('lyrics').value = t; store.set('tekst', t); curLines = G2P.parse(t, opts().lang); textDirty = true; },
@@ -4861,9 +4871,9 @@ const STUDIO_ENGINE = (() => {
 
 // Studiomodus, visningene: modusbytte, transportlinje, matrise (spor × scener), klipp (stavelsesrull, trommegrid,
 // bass- og syrerull), spill (tangenter som synger teksten, vokalflate, punch-in, akkordpads, morfing), stemme, miks,
-// sang (rekkefølge, innspilling og eksport) og startarket «Ny idé». Bare bak ?studio; Kor-modus berøres ikke.
+// sang (rekkefølge, innspilling og eksport) og startarket. Valget SLU-KORET / STUDIO øverst bytter mellom dem på samme adresse.
 (() => {
-  if (!/[?&]studio\b/.test(location.search) || typeof STUDIO_ENGINE === 'undefined' || !STUDIO_ENGINE) return;
+  if (typeof STUDIO_ENGINE === 'undefined' || !STUDIO_ENGINE || !document.getElementById('studio')) return;
   const M = STUDIO, Q = STUDIO_SEQ, EN = STUDIO_ENGINE, E = EN.E, CORE = window.SLU_CORE || {};
   const $ = id => document.getElementById(id), clamp = (x, a, b) => x < a ? a : x > b ? b : x;
   const el = (tag, props, ...kids) => {
@@ -4923,18 +4933,19 @@ const STUDIO_ENGINE = (() => {
   }
 
   // ── modus: Kor | Studio
-  $('modeSw').hidden = false;
   function setMode(s) {
     if (s && CORE.quiet) CORE.quiet();
     $('studio').hidden = !s; document.body.classList.toggle('in-studio', s);
     $('modeKor').setAttribute('aria-pressed', String(!s)); $('modeStu').setAttribute('aria-pressed', String(s));
     store.set('modus', s ? 'studio' : 'kor');
+    // én adresse for begge: ?studio fjernes etter at den er brukt, så det er valget øverst som gjelder
+    if (/[?&]studio\b/.test(location.search)) try { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]studio(=[^&]*)?/, '').replace(/^&/, '?') + location.hash); } catch (e) {}
     if (s) { if (!st) st = loadSt(); txtCache = null; if (!st) { st = M.blank(); render(); openIdea(true); } else render(); scrollTo(0, 0); ensure().catch(() => {}); }
     else { if (E.ready) { EN.stop(); EN.suspend(); } if (window.SLU_MAAL && SLU_MAAL.running()) SLU_MAAL.stop(); closeSheet(); if (CORE.sync) CORE.sync(); }
   }
   // iPhone: lyden må vekkes i selve berøringen, ikke etter en await
   $('studio').addEventListener('pointerdown', () => { if (E.ready && E.ctx.state !== 'running') E.ctx.resume().catch(() => {}); }, true);
-  $('modeKor').onclick = () => setMode(false); $('modeStu').onclick = () => setMode(true); $('stuKor').onclick = () => setMode(false);
+  $('modeKor').onclick = () => setMode(false); $('modeStu').onclick = () => setMode(true); $('stuKor').onclick = () => setMode(false); $('stuSelf').onclick = () => {};
   addEventListener('slu-studio-load', () => { st = loadSt(); hist.clear(); if (st && E.ready) { EN.stop(); EN.setState(st); for (let v = 0; v < 4; v++) EN.swapVoice(st, v); } if (!$('studio').hidden) render(); });
 
   // ── visningene
@@ -5779,16 +5790,16 @@ const STUDIO_ENGINE = (() => {
     else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
   });
 
-  // åpnet med ?studio=1, eller sist brukt i studioet
-  if (/[?&]studio=(1|på|on)\b/.test(location.search) || store.get('modus') === 'studio') setMode(true);
+  // åpnes i studioet med ?studio=1, eller når det var sist brukt (men ikke når en delt Kor-lenke åpnes)
+  if (/[?&]studio(=(1|på|on))?\b/.test(location.search) || (store.get('modus') === 'studio' && !(CORE.linkAtStart || /^#p=/.test(location.hash)))) setMode(true);
   window.SLU_STUDIO = { get st() { return st; }, E, EN, render, setMode, stemsZip, onMidi };
 })();
 
 // Studio, måling (fra fase 0): en måling av hva enheten tåler: hvor mange rørstemmer som kan regnes ut i sanntid, og om en planlegger med lookahead holder takten på
 // én klokke over tid (sang i lydtråden, trommer som korte lydbiter med start(when)). Tallene avgjør stemmebudsjett og
-// samplingsrate. Uten ?studio gjør denne filen ingenting.
+// samplingsrate. Vises i studioets meny under Pro.
 (() => {
-  if (!/[?&]studio\b/.test(location.search)) return;
+  if (!document.getElementById('studio')) return;
   const $ = id => document.getElementById(id), CORE = window.SLU_CORE || {}, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const view = $('studio'), out = $('stuOut'), live = $('stuLive');
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12), ms = x => Math.round(x * 1000), pc = x => Math.round(x * 100) + ' %';
