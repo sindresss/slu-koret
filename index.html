@@ -458,7 +458,13 @@
   .top h1.brand button[aria-pressed="true"], .studio .top h1.brand button[aria-pressed="true"] { color: var(--cyan); border-bottom-color: var(--cyan); cursor: default; }
   .top h1.brand button:focus-visible { outline: 1px solid var(--cyan); outline-offset: 3px; }
   .studio .top h1.brand { font-size: 14px; letter-spacing: .26em; }
-  .studio .top .ver { padding: 4px 2px; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
+  .studio .listen { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 2px; }
+  .studio .listen > span { font-size: 13px; color: var(--dim); }
+  .studio .listen .seg { flex: 0 1 260px; }
+  .studio .listen .seg button { min-height: 32px; padding: 5px 10px; font-size: 14px; }
+  .studio .top .ver { padding: 4px 2px; white-space: nowrap; flex: none; }
+  .studio .top h1.brand { min-width: 0; overflow: hidden; }   /* siste utvei på svært smale skjermer: logoen kuttes, ikke menyen */
+  .studio #stuShare, .studio #stuMenu { flex-shrink: 0; }
   .studio .sheet.first::before { display: none; }   /* velkomstarket kan ikke dras ned */
   .studio #stuShare { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; flex: none; display: grid; place-items: center; color: var(--ink); }
   .studio .exp { display: grid; gap: 8px; }
@@ -475,7 +481,7 @@
   .studio .keys2 button.dn .kb { color: var(--bg); }
   .studio .syl { margin: -4px 0 10px; font-size: 15px; color: var(--cyan); min-height: 1.4em; }
   @media (max-width: 400px) { h1.brand, .studio .top h1.brand { font-size: 13px; letter-spacing: .2em; } }
-  @media (max-width: 400px) { .studio .top { gap: 6px; } .studio #stuShare, .studio #stuMenu { width: 32px; height: 32px; } .studio .top h1.brand { letter-spacing: .14em; } }
+  @media (max-width: 460px) { .studio .top { gap: 6px; } .studio #stuShare, .studio #stuMenu { width: 32px; height: 32px; } .studio .top h1.brand { font-size: clamp(10px, 3.3vw, 13px); letter-spacing: .1em; } }
   /* toppvalget (Loop/Rediger/Spill/Lyd) ligger fast øverst og må dekke det som scrolles under, ellers skinner sporvalget gjennom */
   .studio .stu-views { background: linear-gradient(var(--f1), var(--f1)), var(--bg); }
   /* forklaringen under tonerullen: samme farger og former som i rullen */
@@ -540,7 +546,7 @@
 <main class="wrap">
   <header class="top">
     <h1 class="brand"><span aria-hidden="true">SLU-</span><span class="apps" role="group" aria-label="Velg SLU-koret eller SLU-studio"><button id="modeKor" type="button" aria-pressed="true" aria-label="SLU-koret">KORET</button><i aria-hidden="true">/</i><button id="modeStu" type="button" aria-pressed="false" aria-label="SLU-studio">STUDIO</button></span></h1>
-    <button id="ver" type="button" class="link ver" data-ver="68" title="Last siden på nytt">v68</button>
+    <button id="ver" type="button" class="link ver" data-ver="69" title="Last siden på nytt">v69</button>
   </header>
   <div class="stage">
     <canvas id="stage" aria-label="Fire figurer som 3D-modeller, med røret, tungen, leppene og strupen synlig inni mens de synger. Trykk på en figur for å høre den stemmen alene, dra for å dreie modellene."></canvas>
@@ -744,7 +750,7 @@
 <section class="studio" id="studio" hidden aria-label="Studio">
   <header class="top">
     <h1 class="brand"><span aria-hidden="true">SLU-</span><span class="apps" role="group" aria-label="Velg SLU-koret eller SLU-studio"><button id="stuKor" type="button" aria-pressed="false" aria-label="SLU-koret">KORET</button><i aria-hidden="true">/</i><button id="stuSelf" type="button" aria-pressed="true" aria-label="SLU-studio">STUDIO</button></span></h1>
-    <button id="stuVer" type="button" class="link ver" title="Last siden på nytt">v68</button>
+    <button id="stuVer" type="button" class="link ver" title="Last siden på nytt">v69</button>
   </header>
   <nav class="stu-views" id="stuViews" role="tablist" aria-label="Visninger"></nav>
   <div id="stuBody"></div>
@@ -4690,9 +4696,9 @@ const STUDIO_ENGINE = (() => {
   // spor og master etter studiotilstanden (nivå, demp og solo, sends, ekkotid, pumping, syre)
   function applyMix(G, st, now, ramp = .03) {
     const set = (p, v) => { if (now === undefined) p.value = v; else p.setTargetAtTime(v, now, ramp); };
-    const solo = Object.values(st.mix).some(m => m.solo);
+    const solo = Object.values(st.mix).some(m => m.solo), foc = G === E.G ? E.focus : null;   // «hør bare dette sporet» i Rediger: bare i sanntid, aldri i eksport
     for (const k of [...M.TRACKS, 'live']) { const m = st.mix[k], b = G.bus[k]; if (!m || !b) continue;
-      set(b.lvl.gain, (m.mute || (solo && !m.solo && k !== 'live')) ? 0 : m.lvl * (k === 'kor' ? .9 : k === 'live' ? .9 : k === 'tr' ? .85 : .7)); set(b.pan.pan, m.pan); set(b.rev.gain, m.rev * .9); set(b.dly.gain, m.dly * .8); }
+      set(b.lvl.gain, (foc ? k !== foc && k !== 'live' : m.mute || (solo && !m.solo && k !== 'live')) ? 0 : m.lvl * (k === 'kor' ? .9 : k === 'live' ? .9 : k === 'tr' ? .85 : .7)); set(b.pan.pan, m.pan); set(b.rev.gain, m.rev * .9); set(b.dly.gain, m.dly * .8); }
     set(G.master.gain, st.master.lvl * .95);
     G.dly.delayTime.value = Math.min(1.9, 45 / st.bpm);
     G.dblOn = st.dbl;
@@ -4806,7 +4812,7 @@ const STUDIO_ENGINE = (() => {
       if (!D.pads.ekko) for (const k of ['kor', 'live']) G.bus[k].dly.gain.setTargetAtTime(st.mix[k].dly * .8 + (a.e || 0) * .7, tb, .05);
       // modulatorene: 16 punkter per takt som rette linjer, beregnet fra posisjonen i låta (lik i sanntid og eksport)
       if (mods.length) {
-        const len = 4 * 60 / st.bpm, solo = Object.values(st.mix).some(m => m.solo), km = st.mix.kor, korLvl = km.mute || (solo && !km.solo) ? 0 : km.lvl * .9;
+        const len = 4 * 60 / st.bpm, solo = Object.values(st.mix).some(m => m.solo), km = st.mix.kor, foc = G === E.G ? E.focus : null, korLvl = (foc ? foc !== 'kor' : km.mute || (solo && !km.solo)) ? 0 : km.lvl * .9;
         const P = { flt: [G.flt.frequency, fhz, (b, v, d) => clamp(b * Math.pow(2, 3 * d * v), 40, 20000), D.pads.feie], rev: [G.revG.gain, a.r !== undefined ? .4 + 1.6 * a.r : .9, (b, v, d) => Math.max(0, b * (1 + d * v))],
           dly: [G.bus.kor.dly.gain, km.dly * .8 + (a.e || 0) * .7, (b, v, d) => Math.max(0, b + .6 * d * v), D.pads.ekko], pan: [G.bus.kor.pan.pan, km.pan, (b, v, d) => clamp(b + d * v, -1, 1)], kor: [G.bus.kor.lvl.gain, korLvl, (b, v, d) => b * (1 - d * (1 - v) / 2)] };
         for (const m of mods) { const q = P[m.tgt]; if (!q || q[3]) continue; const [par, base, f] = q;
@@ -4848,6 +4854,7 @@ const STUDIO_ENGINE = (() => {
     try { return await E.initP; } finally { E.initP = null; }
   }
   function setState(st) { E.st = st; if (E.ready) applyMix(E.G, st, E.ctx.currentTime); }
+  function listen(tr) { E.focus = tr || null; if (E.ready && E.st) applyMix(E.G, E.st, E.ctx.currentTime, .02); }
   // en ny sanger (rørlengde) for stemmetype p, i både kor og dobling
   function swapVoice(st, p) { if (!E.ready) return; const cfg = voiceCfg(st); for (const v of [p, p + 4]) E.post({ swap: v, q: cfg.voices[v] }); E.D.pend[p] = E.D.pend[p + 4] = null; }
   let wake = null;
@@ -4969,7 +4976,7 @@ const STUDIO_ENGINE = (() => {
   });
   const sus = () => { if (E.ready && !E.playing) E.ctx.suspend().catch(() => {}); };
 
-  return { E, init, setState, swapVoice, play, stop, where, keyOn, keyOff, keyBend, keyVowel, flate, pad, recStart, recStop, exportWav, applyMix, voiceCfg, suspend: sus, VMAP, shapeAt, get shapes() { return shapes; } };
+  return { E, init, setState, listen, swapVoice, play, stop, where, keyOn, keyOff, keyBend, keyVowel, flate, pad, recStart, recStop, exportWav, applyMix, voiceCfg, suspend: sus, VMAP, shapeAt, get shapes() { return shapes; } };
 })();
 
 // Studiomodus, visningene: modusbytte, transportlinje, matrise (spor × scener), klipp (stavelsesrull, trommegrid,
@@ -5073,6 +5080,7 @@ const STUDIO_ENGINE = (() => {
     for (const [k, t] of VIEWS) nav.append(el('button', { type: 'button', role: 'tab', 'aria-selected': String(view === k), onclick: () => { view = k; store.set('studio-visning', k); render(); } }, t));
     if (!MAAL.isConnected) { MAAL.hidden = true; $('studio').append(MAAL); }
     const body = $('stuBody'); body.textContent = ''; roll = null; grid = null; playKeys = null;
+    if (listenOn && view !== 'klipp') { listenOn = false; if (E.ready) EN.listen(null); }
     const root = el('div', { class: 'sv' }); body.append(root);
     ({ matrise: adv ? vMatrix : vLoop, klipp: vClip, spill: vPlay, lyd: vSound, stemme: vVoices, miks: vMix, sang: vSong })[view](root);
     drawBar();
@@ -5356,7 +5364,7 @@ const STUDIO_ENGINE = (() => {
   }
 
   // ── klipp
-  let roll = null, grid = null, playKeys = null, openOpts = false, pagerT = 0;
+  let roll = null, grid = null, playKeys = null, listenOn = false, openOpts = false, pagerT = 0;
   const HARM_OPTS = [['akkord', 'Melodi over klang'], ['firstemt', 'Firstemt, alle synger ordene'], ['unison', 'Unison, alle synger melodien'], ['terts', 'To stemmer i terts']];
   const lineName = (i, l) => { const L = CORE.lines ? CORE.lines() : null, t = L && L[i] && L[i].text ? L[i].text : l.map(x => x.txt).join(' '); return t.length > 22 ? t.slice(0, 21) + '…' : t; };
   function vClip(R) {
@@ -5364,6 +5372,12 @@ const STUDIO_ENGINE = (() => {
     for (const t of M.TRACKS) seg.append(el('button', { type: 'button', role: 'tab', 'aria-selected': String(sel.tr === t), class: sel.tr === t ? 'on' : '', onclick: () => { sel.tr = t; selN = -1; page = 0; render(); } }, M.TRACK_NAMES[t]));
     const go = d => { sel.sc = (sel.sc + d + st.scenes.length) % st.scenes.length; selN = -1; page = 0; render(); };
     head.append(seg, el('div', { class: 'nav' }, st.scenes.length > 1 ? btn('‹', () => go(-1), '', { 'aria-label': 'Forrige del' }) : null, el('b', {}, st.scenes[sel.sc].name), st.scenes.length > 1 ? btn('›', () => go(1), '', { 'aria-label': 'Neste del' }) : null));
+    // hør bare sporet du redigerer (midlertidig: lagres ikke, påvirker ikke lydfilen, slås av når du går ut av Rediger)
+    const lis = v => { listenOn = v; if (E.ready) EN.listen(v ? sel.tr : null); render(); };
+    head.append(el('div', { class: 'listen' }, el('span', {}, 'Hør'), el('div', { class: 'seg', role: 'group', 'aria-label': 'Hva du hører' },
+      el('button', { type: 'button', class: listenOn ? '' : 'on', 'aria-pressed': String(!listenOn), onclick: () => lis(false) }, 'Alt'),
+      el('button', { type: 'button', class: listenOn ? 'on' : '', 'aria-pressed': String(listenOn), onclick: () => lis(true) }, 'Bare ' + M.TRACK_NAMES[sel.tr].toLowerCase().replace(/^acid$/, 'Acid')))));
+    if (E.ready && listenOn && E.focus !== sel.tr) EN.listen(sel.tr);
     R.append(head);
     const c = clip(), nm = M.TRACK_NAMES[sel.tr];
     if (!c) {
