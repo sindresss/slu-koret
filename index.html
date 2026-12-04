@@ -18,7 +18,7 @@
     --bg: #02050a; --panel: #060c14; --line: #17384c; --ink: #d4eefb; --dim: #6c8fa3;
     --cyan: #4fd8ff; --hot: #ff3d7f; --phos: #86ff6a; --amber: #ffc857;
     --display: 'Michroma', 'Eurostile', 'Arial Narrow', sans-serif;
-    --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+    --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
     color-scheme: dark;
   }
   [hidden] { display: none !important; }
@@ -499,6 +499,13 @@
   .studio .sheet.welcome .acts { position: sticky; bottom: calc(-18px - env(safe-area-inset-bottom, 0px)); margin: 2px -14px calc(-18px - env(safe-area-inset-bottom, 0px)); padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(rgb(11 19 29 / 0), #0b131d 22px); }
   @media (max-width: 699px) { .studio .sheet.welcome { max-height: 94vh; max-height: 94dvh; gap: 14px; } .studio .sheet.welcome .hero { height: 30px; margin-top: 2px; } .studio .sheet.welcome .shd h2 { font-size: 22px; } .studio .sheet.welcome button.style-card { min-height: 0; } }
   @media (min-width: 700px) { .studio .sheet.welcome .acts { position: static; margin: 4px 0 0; padding: 0; background: none; } }
+  /* Windows (faste rullefelt): tynne og mørke som på Mac, og fast plass til rullefeltet så siden ikke hopper */
+  html.classic-sb { scrollbar-gutter: stable; }
+  html.classic-sb, html.classic-sb * { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .22) transparent; }
+  html.classic-sb .stu-views, html.classic-sb .studio .seg, html.classic-sb .studio .parts { scrollbar-width: none; }
+  html.classic-sb ::-webkit-scrollbar { width: 8px; height: 8px; }
+  html.classic-sb ::-webkit-scrollbar-thumb { background: rgb(255 255 255 / .22); border-radius: 4px; }
+  html.classic-sb ::-webkit-scrollbar-track, html.classic-sb ::-webkit-scrollbar-corner { background: transparent; }
   .studio .toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 45; max-width: min(92vw, 520px); padding: 10px 16px; border-radius: 12px; background: rgb(30 42 54 / .96); color: var(--ink); font-size: 14px; line-height: 1.35; box-shadow: 0 6px 24px rgb(0 0 0 / .45); transition: opacity .25s; pointer-events: none; }
   .studio .toast.gone { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
 </style>
@@ -506,7 +513,7 @@
 <main class="wrap">
   <header class="top">
     <h1 class="brand"><span aria-hidden="true">SLU-</span><span class="apps" role="group" aria-label="Velg SLU-koret eller SLU-studio"><button id="modeKor" type="button" aria-pressed="true" aria-label="SLU-koret">KORET</button><i aria-hidden="true">/</i><button id="modeStu" type="button" aria-pressed="false" aria-label="SLU-studio">STUDIO</button></span></h1>
-    <button id="ver" type="button" class="link ver" data-ver="63" title="Last siden på nytt">v63</button>
+    <button id="ver" type="button" class="link ver" data-ver="64" title="Last siden på nytt">v64</button>
   </header>
   <div class="stage">
     <canvas id="stage" aria-label="Fire figurer som 3D-modeller, med røret, tungen, leppene og strupen synlig inni mens de synger. Trykk på en figur for å høre den stemmen alene, dra for å dreie modellene."></canvas>
@@ -2951,7 +2958,7 @@ if (typeof module !== 'undefined') module.exports = STUDIO_SEQ;
   const PCOL = ['#ff7ab8', '#ffc857', '#4fd8ff', '#86ff6a'];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const NOTE = ['C', 'Ciss', 'D', 'Ess', 'E', 'F', 'Fiss', 'G', 'Giss', 'A', 'B', 'H'];
-  const FONT = "'IBM Plex Mono', ui-monospace, Menlo, monospace";
+  const FONT = "'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace";
   // visningsnavn for lydene (internt brukes ARPAbet-lignende koder)
   const SHOW = { DX: 'R', HH: 'H', OE: 'Ø', OO: 'Å', YY: 'Y', UU: 'U', EE: 'E', Y: 'J', OEY: 'ØY', EI: 'EI' }, show = p => SHOW[p] || p;
   const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
@@ -4540,6 +4547,17 @@ if (typeof module !== 'undefined') module.exports = STUDIO_SEQ;
     if (!$('tab-lab').hidden) { drawLab(now); drawSpecgram(); }
   }
   // studiomodus ligger over siden: da står tegningen her stille, og lyden fra Kor-modus stoppes
+  // Mac og Windows likt: Windows har faste, brede rullefelt (Mac legger dem oppå innholdet). Finnes de, får de samme tynne,
+  // mørke utseende, og plassen holdes fast så siden ikke hopper når et ark låser scrollingen.
+  { const d = document.createElement('div'); d.style.cssText = 'position:absolute;top:-999px;width:100px;height:100px;overflow:scroll'; document.body.append(d);
+    if (d.offsetWidth - d.clientWidth > 0) document.documentElement.classList.add('classic-sb'); d.remove(); }
+  // vanlig mushjul (Windows) blar sidelengs i lister som bare kan scrolles sidelengs; styreflaten på Mac gjør det allerede
+  addEventListener('wheel', e => {
+    if (e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+    const h = e.target.closest && e.target.closest('.parts, .stu-views, .seg, .mx, .seqwrap, .keywrap, .roll-wrap'); if (!h || h.scrollWidth <= h.clientWidth + 1) return;
+    const max = h.scrollWidth - h.clientWidth; if ((e.deltaY < 0 && h.scrollLeft <= 0) || (e.deltaY > 0 && h.scrollLeft >= max - 1)) return;
+    e.preventDefault(); h.scrollLeft += e.deltaY;
+  }, { passive: false });
   const frame0 = frame; frame = function () { if (document.body.classList.contains('in-studio')) { requestAnimationFrame(frame); lastT = performance.now() / 1000; return; } frame0(); };
   window.SLU_CORE = { linkAtStart, quiet: () => { if (playing) pause(); liveLeave(); lrStop(); }, lines: () => curLines, kit: kitFor, store, saveFile, key: () => +$('key').value, bpm: () => bpmVal,
     link: async () => location.origin + location.pathname + '?studio=1#p=' + await pack(projSlim()), projName: () => $('projName').value.trim(),
@@ -4944,6 +4962,8 @@ const STUDIO_ENGINE = (() => {
   const btn = (text, onclick, cls, extra) => el('button', { type: 'button', class: cls || 'quiet', onclick, ...(extra || {}) }, text);
   const sel_ = (opts, val, onchange, cls) => { const s = el('select', { class: cls || 'sm', onchange: () => onchange(s.value) }); for (const [v, t] of opts) s.append(el('option', { value: v }, t)); s.value = String(val); return s; };
   const store = CORE.store || { get: k => { try { return localStorage.getItem('rorkoret-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('rorkoret-' + k, v); } catch (e) {} } };
+  // Mac og Windows: samme taster (cmd på Mac, Ctrl på Windows), men tastenavnene vises slik hver plattform skriver dem
+  const MAC = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent || ''), KEY = { undo: MAC ? '⌘Z' : 'Ctrl+Z', del: MAC ? '⌫' : 'Delete' };
   const NOTE = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B', 'H'];
   const nn = m => NOTE[((Math.round(m) % 12) + 12) % 12] + (Math.floor(Math.round(m) / 12) - 1);
   const TCOL = { kor: '#4fd8ff', tr: '#ff9d3d', ba: '#86ff6a', sy: '#ff3d7f' };
@@ -5031,10 +5051,10 @@ const STUDIO_ENGINE = (() => {
       b.append(
         el('div', { class: 'l' }, btn('↶', undo, 'ic', { 'aria-label': 'Angre', id: 'stuUndo' }), btn('↷', redo, 'ic', { 'aria-label': 'Gjør om', id: 'stuRedo' }),
           adv ? btn('●', toggleRec, 'ic', { id: 'stuRec', 'aria-label': 'Ta opp det du hører' }) : null),
-        el('button', { type: 'button', id: 'stuPlay', onclick: togglePlay }, '▶'),
+        el('button', { type: 'button', id: 'stuPlay', onclick: togglePlay }, '▶\uFE0E'),
         el('div', { class: 'r' }, el('div', { class: 'pos', id: 'stuPos' }, el('b', {}, ''), el('small', {}, '')), btn('', openTempo, 'bpm', { id: 'stuBpm', 'aria-label': 'Tempo' })));
     }
-    const pl = $('stuPlay'); pl.textContent = E.playing ? '■' : '▶'; pl.className = E.playing ? 'on' : ''; pl.setAttribute('aria-label', E.playing ? 'Stopp' : 'Spill');
+    const pl = $('stuPlay'); pl.textContent = E.playing ? '■' : '▶\uFE0E'; pl.className = E.playing ? 'on' : ''; pl.setAttribute('aria-label', E.playing ? 'Stopp' : 'Spill');
     $('stuBpm').textContent = st.bpm + ' bpm'; if ($('stuRec')) $('stuRec').className = 'ic' + (E.rec ? ' hot' : '');
     $('stuUndo').disabled = !hist.canUndo; $('stuRedo').disabled = !hist.canRedo;
   }
@@ -5224,7 +5244,7 @@ const STUDIO_ENGINE = (() => {
     const tb = el('table'), hr = el('tr', {}, el('th', { class: 'trh' }, ''));
     st.scenes.forEach((S, i) => {
       let lp = 0; const b = el('button', { type: 'button', class: 'quiet', 'data-sc': i, title: S.name, onpointerdown: () => { lp = setTimeout(() => { lp = -1; openScene(i); }, 520); }, onpointerup: () => clearTimeout(lp), onpointerleave: () => clearTimeout(lp),
-        onclick: () => { if (lp === -1) return; if (editMode) return openScene(i); sel.sc = i; ensure().then(() => { E.player.launchScene(i); if (!E.playing) EN.play(); }); } }, '▶ ' + S.name);
+        onclick: () => { if (lp === -1) return; if (editMode) return openScene(i); sel.sc = i; ensure().then(() => { E.player.launchScene(i); if (!E.playing) EN.play(); }); } }, '▶\uFE0E ' + S.name);
       hr.append(el('th', { class: 'sch' }, b));
     });
     tb.append(el('thead', {}, hr)); const body = el('tbody'); tb.append(body);
@@ -5319,7 +5339,7 @@ const STUDIO_ENGINE = (() => {
     R.append(tip('rediger', 'Slik endrer du', [
       sel.tr === 'tr' ? 'Trykk i rutenettet for å sette eller fjerne et slag. Dra opp for et sterkt slag, ned for et svakt.' : sel.tr === 'kor' ? 'Hver blokk er ett ord eller én stavelse av teksten. Jo høyere opp, jo lysere synger koret.' : 'Hver blokk er en tone. Jo høyere opp, jo lysere.',
       sel.tr === 'tr' ? 'Hver rad er en tromme. Hver kolonne er en sekstendedel; fire kolonner er ett slag.' : 'Trykk i en tom rute for å sette en tone. Dra en blokk for å flytte den, dra i høyre kant for å gjøre den lengre. To raske trykk fjerner den.',
-      'Angre med ↶ nederst til venstre. Det du endrer, høres med en gang mens loopen spiller.' + (sel.tr !== 'tr' && matchMedia('(pointer: fine)').matches ? ' På tastaturet: ⌫ sletter den valgte tonen, piltastene flytter den, Esc slipper den.' : '')]));
+      'Angre med ↶ nederst til venstre. Det du endrer, høres med en gang mens loopen spiller.' + (sel.tr !== 'tr' && matchMedia('(pointer: fine)').matches ? ' På tastaturet: ' + KEY.del + ' sletter den valgte tonen, piltastene flytter den, Esc slipper den, ' + KEY.undo + ' angrer.' : '')]));
     if (!adv) {
       // Light: rullen øverst, så det som former klippet mest, og resten bak «Mer»
       const g = el('div', { class: 'row' });
@@ -5435,7 +5455,7 @@ const STUDIO_ENGINE = (() => {
     function size() {
       const avail = Math.max(280, (wrap.clientWidth || 340) - 2), fit = Math.floor((avail - LW) / 18);
       vis = c.len <= fit ? c.len : fit >= 32 && c.len % 32 === 0 ? 32 : 16; off = clamp(Math.floor(page * 16 / vis) * vis, 0, c.len - vis);
-      sw = Math.floor((avail - LW) / vis); W = LW + vis * sw; H = rows * RH + LY; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+      sw = Math.floor((avail - LW) / vis); W = LW + vis * sw; H = rows * RH + LY; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
       pager.textContent = ''; if (vis < c.len) { pager.append(el('span', { class: 'hint' }, 'Takt')); for (let o = 0; o < c.len; o += vis) pager.append(el('button', { type: 'button', class: 'sm ' + (o === off ? 'on' : 'quiet'), onclick: () => { pagerT = performance.now(); page = o / 16; size(); calcGhost(); draw(); } }, vis > 16 ? `${o / 16 + 1}–${(o + vis) / 16}` : String(o / 16 + 1))); }
     }
     const X = s => LW + (s - off) * sw;
@@ -5449,7 +5469,7 @@ const STUDIO_ENGINE = (() => {
     function draw(ph) {
       const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = '#060c14'; x.fillRect(0, 0, W, H);
       const sc = Q.scaleOf(st), n7 = sc.length, tonic = kor ? Q.korTonic(st) : Q.bassTonic(st) + (tr === 'sy' ? 12 : 0);
-      for (let g = gMin; g <= gMax; g++) { const y = yOf(g), root = ((g % n7) + n7) % n7 === 0; x.fillStyle = root ? '#0b1d2a' : g % 2 ? '#07101a' : '#060c14'; x.fillRect(LW, y, W - LW, RH); x.fillStyle = root ? '#4fd8ff' : '#6c8fa3'; x.font = '9px IBM Plex Mono, monospace'; x.fillText(nn(tonic + Q.semi(sc, g)), 2, y + 12); }
+      for (let g = gMin; g <= gMax; g++) { const y = yOf(g), root = ((g % n7) + n7) % n7 === 0; x.fillStyle = root ? '#0b1d2a' : g % 2 ? '#07101a' : '#060c14'; x.fillRect(LW, y, W - LW, RH); x.fillStyle = root ? '#4fd8ff' : '#6c8fa3'; x.font = '9px "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace'; x.fillText(nn(tonic + Q.semi(sc, g)), 2, y + 12); }
       for (let s = off; s <= off + vis; s++) { x.fillStyle = s % 16 === 0 ? '#2c5d77' : s % 4 === 0 ? '#17384c' : '#0c1b27'; x.fillRect(X(s), 0, s % 16 === 0 ? 2 : 1, rows * RH); }
       // tonene tegnes bare innenfor rutenettet, så en tone fra forrige side ikke legger seg over tonenavnene
       x.save(); x.beginPath(); x.rect(LW, 0, W - LW, rows * RH); x.clip();
@@ -5475,7 +5495,7 @@ const STUDIO_ENGINE = (() => {
           else if (kor) { const nx = c.notes[i + 1], room = ((nx ? nx.s : c.len) - n.s) * sw - 4; let t = name; while (t.length > 1 && x.measureText(t).width > room) t = t.slice(0, -1);
             if (room > 8) { x.fillStyle = '#d4eefb'; x.fillText(t, X0 + 2, Y - 2 < 10 ? Y + RH + 11 : Y - 2); } } }
         const marks = (n.p !== undefined ? n.p + '%' : '') + (n.ab ? ' ' + n.ab.join(':') : '') + (n.f ? ' ' + { 1: 'FILL', '-1': '!FILL', 2: '1ST', '-2': '!1ST' }[n.f] : '') + (n.r > 1 ? ' ×' + n.r : '');
-        if (marks && adv) { x.fillStyle = '#ffc857'; x.font = '8px IBM Plex Mono, monospace'; x.fillText(marks.trim(), X0 + 2, Y + RH + 8); }
+        if (marks && adv) { x.fillStyle = '#ffc857'; x.font = '8px "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace'; x.fillText(marks.trim(), X0 + 2, Y + RH + 8); }
         // valgt tone: hvit ramme og et grep i høyre kant som viser at den kan dras lengre
         if (i === selN) { x.strokeStyle = '#ffffff'; x.lineWidth = 2; x.strokeRect(X0 + 1, Y + 1, w - 2, RH - 2); x.lineWidth = 1;
           x.fillStyle = '#ffffff'; x.fillRect(X0 + w - 6, Y + 5, 1.5, RH - 10); x.fillRect(X0 + w - 3.5, Y + 5, 1.5, RH - 10); }
@@ -5638,10 +5658,10 @@ const STUDIO_ENGINE = (() => {
     if (adv && navigator.requestMIDIAccess) R.append(el('div', { class: 'row' }, el('button', { type: 'button', class: 'sm ' + (midi ? 'on' : 'quiet'), onclick: connectMidi }, midi ? 'MIDI: ' + (midi.names || 'venter på keyboard') : 'Koble til MIDI-keyboard'), el('span', { class: 'hint' }, 'Tangentene synger teksten, hjulet for tonebøy bøyer, modulasjonshjulet former vokalen.')));
     R.append(el('h2', {}, 'Vokalflaten'), el('p', { class: 'hint' }, 'Hold fingeren på flaten mens koret synger, så synger alle vokalen under fingeren.'));
     const cv = el('canvas', { class: 'flate', 'aria-label': 'Vokalflate' }); R.append(cv);
-    const drawF = (px, py, lab) => { const dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth || 320, H = cv.clientHeight || 190; cv.width = W * dpr; cv.height = H * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
-      x.fillStyle = '#060c14'; x.fillRect(0, 0, W, H); x.font = '16px IBM Plex Mono, monospace'; x.textAlign = 'center';
+    const drawF = (px, py, lab) => { const dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth || 320, H = cv.clientHeight || 190; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      x.fillStyle = '#060c14'; x.fillRect(0, 0, W, H); x.font = '16px "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace'; x.textAlign = 'center';
       for (const V of M.VOWELS) { const [vx, vy] = EN.VMAP[V]; x.fillStyle = lab === V ? '#ffc857' : '#4fd8ff'; x.fillText(M.VOWEL_TXT[V], 14 + vx * (W - 28), 18 + vy * (H - 30)); }
-      x.fillStyle = '#6c8fa3'; x.font = '9px IBM Plex Mono, monospace'; x.textAlign = 'left'; x.fillText('lukket', 4, H - 4); x.textAlign = 'right'; x.fillText('fram ← → bak', W - 4, H - 4);
+      x.fillStyle = '#6c8fa3'; x.font = '9px "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace'; x.textAlign = 'left'; x.fillText('lukket', 4, H - 4); x.textAlign = 'right'; x.fillText('fram ← → bak', W - 4, H - 4);
       if (px !== undefined) { x.strokeStyle = '#ffc857'; x.lineWidth = 2; x.beginPath(); x.arc(px, py, 16, 0, 7); x.stroke(); } };
     requestAnimationFrame(() => drawF());
     let fl = null;
@@ -5868,11 +5888,12 @@ const STUDIO_ENGINE = (() => {
     } else if (view === 'klipp' && roll && roll.last !== null && roll.last !== undefined) { roll.last = null; roll.draw(null); }
   }
   requestAnimationFrame(frame);
-  // tastatur på Mac: mellomrom spiller/stopper, cmd/ctrl+Z angrer
+  // tastatur (Mac og Windows): mellomrom spiller/stopper, cmd/Ctrl+Z angrer, cmd/Ctrl+shift+Z og Ctrl+Y gjør om
   addEventListener('keydown', e => {
     if ($('studio').hidden || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
     else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+    else if (e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }   // Windows: Ctrl+Y gjør om
     else if (!e.metaKey && !e.ctrlKey && !e.altKey) noteKey(e);
   });
   // valgt tone i rullen: ⌫/Delete sletter, Esc fjerner valget, ↑↓ endrer tonen, ←→ flytter, shift+←→ endrer lengden
@@ -5880,7 +5901,7 @@ const STUDIO_ENGINE = (() => {
     if (!roll || !roll.cv.isConnected || !$('stuSheet').hidden || selN < 0) return;
     const k = roll.k, n0 = st.clips[k] && st.clips[k].notes && st.clips[k].notes[selN]; if (!n0) return;
     const move = fn => { e.preventDefault(); edit(s => { const x = s.clips[k], n = x.notes[selN]; fn(n, x); x.notes.sort((a, b) => a.s - b.s); if (roll.tr === 'kor') x.notes = M.mono(x.notes, n); selN = x.notes.indexOf(n); }); };
-    if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); const i = selN; selN = -1; edit(s => { s.clips[k].notes.splice(i, 1); }); note('Tonen er slettet. Angre med ⌘Z.'); }
+    if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); const i = selN; selN = -1; edit(s => { s.clips[k].notes.splice(i, 1); }); note('Tonen er slettet. Angre med ' + KEY.undo + '.'); }
     else if (e.key === 'Escape') { selN = -1; render(); }
     else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { move(n => { n.g = clamp(n.g + (e.key === 'ArrowUp' ? 1 : -1), roll.gMin, roll.gMax); }); if (E.ready) previewNote(clip().notes[selN]); }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const d = e.key === 'ArrowRight' ? 1 : -1; move((n, x) => { if (e.shiftKey) n.d = clamp(n.d + d, 1, x.len - n.s); else n.s = clamp(n.s + d, 0, x.len - n.d); }); }
