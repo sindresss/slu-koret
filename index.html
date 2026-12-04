@@ -458,6 +458,10 @@
   .top h1.brand button[aria-pressed="true"], .studio .top h1.brand button[aria-pressed="true"] { color: var(--cyan); border-bottom-color: var(--cyan); cursor: default; }
   .top h1.brand button:focus-visible { outline: 1px solid var(--cyan); outline-offset: 3px; }
   .studio .top h1.brand { font-size: 14px; letter-spacing: .26em; }
+  .studio .listen-note { text-align: center; margin: 0; font-size: 12px; }
+  .studio .namefield { display: grid; gap: 6px; font-size: 13px; color: var(--dim); }
+  .studio .namefield input { font: inherit; font-size: 16px; color: var(--ink); background: var(--f1); border: 0; border-radius: 10px; padding: 11px 12px; outline: none; }
+  .studio .namefield input:focus { box-shadow: 0 0 0 2px var(--cyan); }
   .studio .listen { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 2px; }
   .studio .listen > span { font-size: 13px; color: var(--dim); }
   .studio .listen .seg { flex: 0 1 260px; }
@@ -546,7 +550,7 @@
 <main class="wrap">
   <header class="top">
     <h1 class="brand"><span aria-hidden="true">SLU-</span><span class="apps" role="group" aria-label="Velg SLU-koret eller SLU-studio"><button id="modeKor" type="button" aria-pressed="true" aria-label="SLU-koret">KORET</button><i aria-hidden="true">/</i><button id="modeStu" type="button" aria-pressed="false" aria-label="SLU-studio">STUDIO</button></span></h1>
-    <button id="ver" type="button" class="link ver" data-ver="69" title="Last siden på nytt">v69</button>
+    <button id="ver" type="button" class="link ver" data-ver="70" title="Last siden på nytt">v70</button>
   </header>
   <div class="stage">
     <canvas id="stage" aria-label="Fire figurer som 3D-modeller, med røret, tungen, leppene og strupen synlig inni mens de synger. Trykk på en figur for å høre den stemmen alene, dra for å dreie modellene."></canvas>
@@ -750,7 +754,7 @@
 <section class="studio" id="studio" hidden aria-label="Studio">
   <header class="top">
     <h1 class="brand"><span aria-hidden="true">SLU-</span><span class="apps" role="group" aria-label="Velg SLU-koret eller SLU-studio"><button id="stuKor" type="button" aria-pressed="false" aria-label="SLU-koret">KORET</button><i aria-hidden="true">/</i><button id="stuSelf" type="button" aria-pressed="true" aria-label="SLU-studio">STUDIO</button></span></h1>
-    <button id="stuVer" type="button" class="link ver" title="Last siden på nytt">v69</button>
+    <button id="stuVer" type="button" class="link ver" title="Last siden på nytt">v70</button>
   </header>
   <nav class="stu-views" id="stuViews" role="tablist" aria-label="Visninger"></nav>
   <div id="stuBody"></div>
@@ -2866,7 +2870,7 @@ const STUDIO_SEQ = (() => {
       } else if (P.qScene !== null) { startScene(P.qScene, st); P.qScene = null; }
       else if (P.scene >= 0 && st.scenes[P.scene]) {
         const S = st.scenes[P.scene], len = S.bars * S.rep;
-        if (S.next !== 'loop' && P.bar - P.sceneStart >= len) {
+        if (S.next !== 'loop' && P.hold !== P.scene && P.bar - P.sceneStart >= len) {   // hold: delen du redigerer, gjentas
           const n = st.scenes.length, cur = P.scene;
           const to = S.next === 'neste' ? (cur + 1) % n : S.next === 'forrige' ? (cur - 1 + n) % n : S.next === 'første' ? 0 : Math.floor(M.rnd(st.seed, P.bar, 9) * n);
           startScene(to, st);
@@ -5081,6 +5085,8 @@ const STUDIO_ENGINE = (() => {
     if (!MAAL.isConnected) { MAAL.hidden = true; $('studio').append(MAAL); }
     const body = $('stuBody'); body.textContent = ''; roll = null; grid = null; playKeys = null;
     if (listenOn && view !== 'klipp') { listenOn = false; if (E.ready) EN.listen(null); }
+    // i Rediger gjentas delen du står på, så du hører det du ser. Bytter du del mens det spiller, følger avspillingen med fra neste takt
+    if (E.ready) { const P = E.player; P.hold = view === 'klipp' ? sel.sc : null; if (view === 'klipp' && E.playing && !P.song && P.scene !== sel.sc && P.qScene !== sel.sc) P.launchScene(sel.sc); }
     const root = el('div', { class: 'sv' }); body.append(root);
     ({ matrise: adv ? vMatrix : vLoop, klipp: vClip, spill: vPlay, lyd: vSound, stemme: vVoices, miks: vMix, sang: vSong })[view](root);
     drawBar();
@@ -5262,6 +5268,8 @@ const STUDIO_ENGINE = (() => {
       el('b', {}, S.name), el('span', {}, partSub(i)), el('i', { class: 'prog' }))));
     if (st.scenes.length < M.NSC) parts.append(el('button', { type: 'button', class: 'part add', 'aria-label': 'Ny del', onclick: () => { edit(s => s.scenes.push(newPart(s))); pickPart(st.scenes.length - 1); } }, '+ Ny del'));
     R.append(parts);
+    if (!empty && st.scenes.length > 1) R.append(el('div', { class: 'row' }, btn('▶\uFE0E  Spill hele låta fra start', () => ensure().then(() => { if (E.playing) EN.stop(); sel.sc = 0; E.player.launchScene(0); EN.play(); render(); }), 'quiet sm'),
+      el('span', { class: 'hint' }, 'Delene kommer etter hverandre slik «Deretter» i hver del sier.')));
     R.append(el('div', { class: 'shead' }, el('div', {}, el('h2', {}, st.scenes[sel.sc].name), el('p', { class: 'hint' }, nextText(sel.sc))), btn('Endre delen', () => openScene(sel.sc), 'link')));
     const list = el('div', { class: 'tracks' }); for (const tr of M.TRACKS) list.append(trackRow(tr, sel.sc)); R.append(list);
   }
@@ -5376,7 +5384,8 @@ const STUDIO_ENGINE = (() => {
     const lis = v => { listenOn = v; if (E.ready) EN.listen(v ? sel.tr : null); render(); };
     head.append(el('div', { class: 'listen' }, el('span', {}, 'Hør'), el('div', { class: 'seg', role: 'group', 'aria-label': 'Hva du hører' },
       el('button', { type: 'button', class: listenOn ? '' : 'on', 'aria-pressed': String(!listenOn), onclick: () => lis(false) }, 'Alt'),
-      el('button', { type: 'button', class: listenOn ? 'on' : '', 'aria-pressed': String(listenOn), onclick: () => lis(true) }, 'Bare ' + M.TRACK_NAMES[sel.tr].toLowerCase().replace(/^acid$/, 'Acid')))));
+      el('button', { type: 'button', class: listenOn ? 'on' : '', 'aria-pressed': String(listenOn), onclick: () => lis(true) }, 'Bare ' + M.TRACK_NAMES[sel.tr].toLowerCase().replace(/^acid$/, 'Acid')))),
+      el('p', { class: 'hint listen-note' }, `Mens du er her, gjentas «${st.scenes[sel.sc].name}» når du spiller.`));
     if (E.ready && listenOn && E.focus !== sel.tr) EN.listen(sel.tr);
     R.append(head);
     const c = clip(), nm = M.TRACK_NAMES[sel.tr];
@@ -5872,6 +5881,7 @@ const STUDIO_ENGINE = (() => {
     if (midiB) files.push(['noter.mid', midiB instanceof Uint8Array ? midiB : new Uint8Array(midiB.buffer || midiB)]);
     return new Blob([M.zip(files)], { type: 'application/zip' });
   }
+  async function makePartWav(sc) { if (!M.TRACKS.some(t => st.clips[t + ':' + sc])) throw new Error('tom'); const S = st.scenes[sc], s2 = { ...st, song: [{ sc, n: Math.max(1, S.rep || 1) }] }; note('Regner ut lyden …'); const r = await EN.exportWav(s2); return [fileName('wav').replace(/\.wav$/, '-' + (S.name.toLowerCase().replace(/[^\wæøå]+/g, '-').replace(/^-|-$/g, '') || 'del') + '.wav'), r.wav, 'lydfilen av «' + S.name + '»']; }
   async function makeStems() { const z = await stemsZip((i, n, nm) => note(`Regner ut spor ${i + 1} av ${n} (${nm}) …`)); return [fileName('stems.zip'), z, `stems (${(z.size / 1e6).toFixed(1)} MB)`]; }
   async function makeMidi() { const R = Q.render(st); if (!R.ev.length) throw new Error('tom'); return [fileName('mid'), new Blob([Q.midiFile(st, Q.timed(st, R))], { type: 'audio/midi' }), 'MIDI-filen']; }
   async function makeProj() { const p = { app: 'slu-koret', kind: 'studio', v: 1, tekst: (CORE.lines ? CORE.lines() : []).map(l => l.text).join('\n'), studio: st }; return [fileName('sluproj.json'), new Blob([JSON.stringify(p)], { type: 'application/json' }), 'prosjektfilen']; }
@@ -5921,9 +5931,12 @@ const STUDIO_ENGINE = (() => {
         };
         return b;
       };
+      if (CORE.projName) { const inp = el('input', { type: 'text', maxlength: 60, placeholder: 'Uten navn', value: CORE.projName(), 'aria-label': 'Navn på låta', oninput: () => { const f = document.getElementById('projName'); if (f) { f.value = inp.value; f.dispatchEvent(new Event('input')); } } });
+        S.append(el('label', { class: 'namefield' }, 'Navn på låta', inp)); }
       S.append(el('p', { class: 'lead' }, `Filene lages av ${what}, ${len}. Arbeidet ditt lagres også av seg selv i denne nettleseren.`));
       S.append(el('div', { class: 'exp' },
         item('Lydfil (WAV)', 'Hele låta som én lydfil. Kan spilles av, sendes og legges i video overalt.', makeWav),
+        item(`Bare «${st.scenes[sel.sc].name}» (WAV)`, 'Én runde av delen du står på, som lydfil. Fin til å dele en loop.', () => makePartWav(sel.sc)),
         web ? item(TOUCH && navigator.share ? 'Del som lenke' : 'Kopier lenke', 'En nettadresse som åpner teksten og studioet hos mottakeren. De kan spille av og endre videre.', async () => { await copyLink(); }) : null));
       S.append(el('h3', {}, 'Til musikkprogram'), el('div', { class: 'exp' },
         item('MIDI', 'Bare notene, ett spor per stemme og instrument. Åpnes i GarageBand, Logic, Ableton og lignende, der du velger lydene selv.', makeMidi),
@@ -5999,7 +6012,9 @@ const STUDIO_ENGINE = (() => {
   requestAnimationFrame(frame);
   // tastatur (Mac og Windows): mellomrom spiller/stopper, cmd/Ctrl+Z angrer, cmd/Ctrl+shift+Z og Ctrl+Y gjør om
   addEventListener('keydown', e => {
-    if ($('studio').hidden || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if ($('studio').hidden) return;
+    if (e.key === 'Escape' && !$('stuSheet').hidden && !sheetLock) { e.preventDefault(); closeSheet(); return; }
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
     else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
     else if (e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }   // Windows: Ctrl+Y gjør om
