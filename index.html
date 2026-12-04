@@ -450,7 +450,21 @@
   .top h1.brand button[aria-pressed="true"], .studio .top h1.brand button[aria-pressed="true"] { color: var(--cyan); border-bottom-color: var(--cyan); cursor: default; }
   .top h1.brand button:focus-visible { outline: 1px solid var(--cyan); outline-offset: 3px; }
   .studio .top h1.brand { font-size: 14px; letter-spacing: .26em; }
-  .studio .top #stuMenu { margin-left: auto; }
+  .studio .top #stuShare { margin-left: auto; }
+  .studio #stuShare { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; flex: none; display: grid; place-items: center; color: var(--ink); }
+  .studio .exp { display: grid; gap: 8px; }
+  .studio .exp > button, .studio .exp > label { all: unset; box-sizing: border-box; display: grid; gap: 3px; width: 100%; padding: 12px 14px; border-radius: 12px; background: var(--f1); cursor: pointer; min-height: 56px; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .studio .exp > button:hover, .studio .exp > label:hover { background: var(--f2); }
+  .studio .exp > button:focus-visible, .studio .exp > label:focus-within { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .studio .exp b { font-size: 15px; font-weight: 600; color: var(--ink); }
+  .studio .exp span { font-size: 13px; line-height: 1.4; color: var(--dim); }
+  .studio .exp > .busy { opacity: .7; cursor: progress; }
+  .studio .exp > .ready { background: rgb(79 216 255 / .16); box-shadow: inset 0 0 0 1px rgb(79 216 255 / .5); }
+  .studio .exp > .ready span { color: var(--cyan); }
+  .studio .keys2 button { display: grid; place-content: center; gap: 2px; }
+  .studio .keys2 .kb { font: 600 10px/1 var(--mono, ui-monospace, monospace); color: var(--dim); opacity: .8; }
+  .studio .keys2 button.dn .kb { color: var(--bg); }
+  .studio .syl { margin: -4px 0 10px; font-size: 15px; color: var(--cyan); min-height: 1.4em; }
   @media (max-width: 400px) { h1.brand, .studio .top h1.brand { font-size: 13px; letter-spacing: .2em; } }
   /* toppvalget (Loop/Rediger/Spill/Lyd) ligger fast øverst og må dekke det som scrolles under, ellers skinner sporvalget gjennom */
   .studio .stu-views { background: linear-gradient(var(--f1), var(--f1)), var(--bg); }
@@ -515,7 +529,7 @@
 <main class="wrap">
   <header class="top">
     <h1 class="brand"><span aria-hidden="true">SLU-</span><span class="apps" role="group" aria-label="Velg SLU-koret eller SLU-studio"><button id="modeKor" type="button" aria-pressed="true" aria-label="SLU-koret">KORET</button><i aria-hidden="true">/</i><button id="modeStu" type="button" aria-pressed="false" aria-label="SLU-studio">STUDIO</button></span></h1>
-    <button id="ver" type="button" class="link ver" data-ver="65" title="Last siden på nytt">v65</button>
+    <button id="ver" type="button" class="link ver" data-ver="66" title="Last siden på nytt">v66</button>
   </header>
   <div class="stage">
     <canvas id="stage" aria-label="Fire figurer som 3D-modeller, med røret, tungen, leppene og strupen synlig inni mens de synger. Trykk på en figur for å høre den stemmen alene, dra for å dreie modellene."></canvas>
@@ -4965,7 +4979,7 @@ const STUDIO_ENGINE = (() => {
   const sel_ = (opts, val, onchange, cls) => { const s = el('select', { class: cls || 'sm', onchange: () => onchange(s.value) }); for (const [v, t] of opts) s.append(el('option', { value: v }, t)); s.value = String(val); return s; };
   const store = CORE.store || { get: k => { try { return localStorage.getItem('rorkoret-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('rorkoret-' + k, v); } catch (e) {} } };
   // Mac og Windows: samme taster (cmd på Mac, Ctrl på Windows), men tastenavnene vises slik hver plattform skriver dem
-  const MAC = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent || ''), KEY = { undo: MAC ? '⌘Z' : 'Ctrl+Z', del: MAC ? '⌫' : 'Delete' };
+  const TOUCH = matchMedia('(hover: none) and (pointer: coarse)').matches, MAC = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent || ''), KEY = { undo: MAC ? '⌘Z' : 'Ctrl+Z', del: MAC ? '⌫' : 'Delete' };
   const NOTE = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B', 'H'];
   const nn = m => NOTE[((Math.round(m) % 12) + 12) % 12] + (Math.floor(Math.round(m) / 12) - 1);
   const TCOL = { kor: '#4fd8ff', tr: '#ff9d3d', ba: '#86ff6a', sy: '#ff3d7f' };
@@ -5031,14 +5045,16 @@ const STUDIO_ENGINE = (() => {
   const VIEWS_E = [['matrise', 'Loop'], ['klipp', 'Rediger'], ['spill', 'Spill'], ['lyd', 'Lyd']];
   const VIEWS_A = [['matrise', 'Loop'], ['klipp', 'Rediger'], ['spill', 'Spill'], ['stemme', 'Stemmer'], ['miks', 'Miks'], ['sang', 'Sang']];
   const menuBtn = el('button', { type: 'button', id: 'stuMenu', onclick: () => openMenu(), 'aria-label': 'Meny', title: 'Meny' }, '⋯');
-  $('stuKor').closest('header').append(menuBtn);
+  const shareBtn = el('button', { type: 'button', id: 'stuShare', onclick: () => openShare(), 'aria-label': 'Lagre og del', title: 'Lagre og del' });
+  shareBtn.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M8 11H6.5A1.5 1.5 0 0 0 5 12.5v7A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H16"/></svg>';
+  $('stuKor').closest('header').append(shareBtn, menuBtn);
   function render() {
     if (!st) return; fixSel();
     const VIEWS = adv ? VIEWS_A : VIEWS_E; if (!VIEWS.some(([k]) => k === view)) view = 'matrise';
     const nav = $('stuViews'); nav.textContent = '';
     for (const [k, t] of VIEWS) nav.append(el('button', { type: 'button', role: 'tab', 'aria-selected': String(view === k), onclick: () => { view = k; store.set('studio-visning', k); render(); } }, t));
     if (!MAAL.isConnected) { MAAL.hidden = true; $('studio').append(MAAL); }
-    const body = $('stuBody'); body.textContent = ''; roll = null; grid = null;
+    const body = $('stuBody'); body.textContent = ''; roll = null; grid = null; playKeys = null;
     const root = el('div', { class: 'sv' }); body.append(root);
     ({ matrise: adv ? vMatrix : vLoop, klipp: vClip, spill: vPlay, lyd: vSound, stemme: vVoices, miks: vMix, sang: vSong })[view](root);
     drawBar();
@@ -5320,7 +5336,7 @@ const STUDIO_ENGINE = (() => {
   }
 
   // ── klipp
-  let roll = null, grid = null, openOpts = false, pagerT = 0;
+  let roll = null, grid = null, playKeys = null, openOpts = false, pagerT = 0;
   const HARM_OPTS = [['akkord', 'Melodi over klang'], ['firstemt', 'Firstemt, alle synger ordene'], ['unison', 'Unison, alle synger melodien'], ['terts', 'To stemmer i terts']];
   const lineName = (i, l) => { const L = CORE.lines ? CORE.lines() : null, t = L && L[i] && L[i].text ? L[i].text : l.map(x => x.txt).join(' '); return t.length > 22 ? t.slice(0, 21) + '…' : t; };
   function vClip(R) {
@@ -5647,18 +5663,23 @@ const STUDIO_ENGINE = (() => {
   let ext = '';
   function vPlay(R) {
     const tonic = Q.korTonic(st), sc = Q.scaleOf(st), n7 = sc.length;
-    R.append(el('h2', {}, 'Tangentene synger teksten'), el('p', { class: 'hint', id: 'stuSyl' }, adv ? 'Trykk høyt på en tangent for sterkt, lavt for svakt. Dra sidelengs for å bøye tonen, opp og ned for å skifte vokal.' : 'Hver tangent synger neste stavelse i teksten, oppå loopen.'));
-    const keys = el('div', { class: 'keys2' }), act = new Map();
-    for (const row of [[n7, 2 * n7], [0, n7]]) for (let g = row[0]; g < row[0] + 8; g++) { const m = tonic + Q.semi(sc, g); keys.append(el('button', { type: 'button', class: g % n7 === 0 ? 'root' : '', 'data-m': m }, nn(m))); }
+    R.append(el('h2', {}, 'Tangentene synger teksten'), el('p', { class: 'hint' }, (TOUCH ? 'Hver tangent synger neste stavelse i teksten, oppå loopen. Hold for å holde tonen, slipp for å avslutte ordet.' : 'Hver tangent synger neste stavelse i teksten, oppå loopen. Bruk musen eller tastene på tastaturet (bokstaven står på tangenten). Hold for å holde tonen.') + (adv ? ' Trykk høyt på en tangent for sterkt, lavt for svakt. Dra sidelengs for å bøye tonen, opp og ned for å skifte vokal.' : '')),
+      el('p', { class: 'syl', id: 'stuSyl' }, 'Neste stavelse kommer her.'));
+    const keys = el('div', { class: 'keys2' }), act = new Map(), KB = ['QWERTYUI', 'ASDFGHJK'];
+    [[n7, 2 * n7], [0, n7]].forEach((row, ri) => { for (let g = row[0]; g < row[0] + 8; g++) { const m = tonic + Q.semi(sc, g); keys.append(el('button', { type: 'button', class: g % n7 === 0 ? 'root' : '', 'data-m': m, 'data-kb': 'Key' + KB[ri][g - row[0]] }, nn(m), TOUCH ? null : el('small', { class: 'kb' }, KB[ri][g - row[0]]))); } });
+    playKeys = { keys, down: (b, key, vel) => { ensure().then(() => { const t = EN.keyOn(key, +b.dataset.m, vel); const s = $('stuSyl'); if (s && t) s.textContent = '«' + t + '»'; }); b.classList.add('dn'); }, up: (b, key) => { b.classList.remove('dn'); if (E.ready) EN.keyOff(key); } };
     keys.onpointerdown = e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); cap(keys, e); const r = b.getBoundingClientRect(), vel = clamp(1 - (e.clientY - r.top) / r.height * .65, .35, 1), key = 'k' + e.pointerId;
-      ensure().then(() => { const t = EN.keyOn(key, +b.dataset.m, vel); const s = $('stuSyl'); if (s && t) s.textContent = '«' + t + '»'; }); b.classList.add('dn'); act.set(e.pointerId, { b, x0: e.clientX, y0: e.clientY, key, v: -1 }); };
-    keys.onpointermove = e => { const a = act.get(e.pointerId); if (!a || !E.ready) return; const dx = e.clientX - a.x0, dy = e.clientY - a.y0; if (Math.abs(dx) > 6) EN.keyBend(a.key, clamp(dx / 40, -2, 2));
-      if (Math.abs(dy) > 22) { const vi = clamp(Math.floor((dy + 200) / 45), 0, M.VOWELS.length - 1); if (vi !== a.v) { a.v = vi; EN.keyVowel(a.key, M.VOWELS[vi]); } } };
-    keys.onpointerup = keys.onpointercancel = e => { const a = act.get(e.pointerId); if (!a) return; act.delete(e.pointerId); a.b.classList.remove('dn'); EN.keyOff(a.key); };
+      playKeys.down(b, key, vel); act.set(e.pointerId, { b, x0: e.clientX, y0: e.clientY, key, v: -1, bent: false }); };
+    // bøy og vokalskifte bare i Pro, og først etter en tydelig bevegelse, så en skjelvende finger eller mus ikke endrer lyden
+    keys.onpointermove = e => { const a = act.get(e.pointerId); if (!a || !E.ready || !adv) return; const dx = e.clientX - a.x0, dy = e.clientY - a.y0;
+      if (Math.abs(dx) > 14 || a.bent) { a.bent = true; EN.keyBend(a.key, clamp((dx - Math.sign(dx) * Math.min(14, Math.abs(dx))) / 40, -2, 2)); }
+      if (Math.abs(dy) > 26) { const vi = clamp(Math.floor((dy + 200) / 45), 0, M.VOWELS.length - 1); if (vi !== a.v) { a.v = vi; EN.keyVowel(a.key, M.VOWELS[vi]); } } };
+    keys.onpointerup = keys.onpointercancel = e => { const a = act.get(e.pointerId); if (!a) return; act.delete(e.pointerId); playKeys.up(a.b, a.key); };
     R.append(keys);
     if (adv) R.append(el('div', { class: 'row' }, btn('Fang det jeg spilte', fang, 'sm', { title: 'Gjør det du sist spilte på tangentene til et korklipp' }), el('span', { class: 'hint' }, 'De siste fire taktene du spilte, blir et korklipp.')));
     if (adv && navigator.requestMIDIAccess) R.append(el('div', { class: 'row' }, el('button', { type: 'button', class: 'sm ' + (midi ? 'on' : 'quiet'), onclick: connectMidi }, midi ? 'MIDI: ' + (midi.names || 'venter på keyboard') : 'Koble til MIDI-keyboard'), el('span', { class: 'hint' }, 'Tangentene synger teksten, hjulet for tonebøy bøyer, modulasjonshjulet former vokalen.')));
-    R.append(el('h2', {}, 'Vokalflaten'), el('p', { class: 'hint' }, 'Hold fingeren på en vokal mens koret synger, så synger alle den. Øverst er munnen smal (i, u), nederst åpen (a).'));
+    R.append(el('h2', {}, 'Vokalflaten'), el('p', { class: 'hint' }, `Et kart over vokalene. Hold ${TOUCH ? 'fingeren' : 'musen nede'} på en bokstav mens loopen spiller, så synger hele koret den vokalen i stedet for teksten. Dra for å gli fra vokal til vokal, slipp for å få teksten tilbake. Det virker også på tangentene over: hold en tangent med én hånd og flaten med den andre.`),
+      el('p', { class: 'hint' }, 'Øverst er munnen nesten lukket (i, y, u), nederst helt åpen (a). Til venstre ligger tungen fremme i munnen, til høyre bak.'));
     const cv = el('canvas', { class: 'flate', 'aria-label': 'Vokalflate' }); R.append(cv);
     const drawF = (px, py, lab) => { const dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth || 320, H = cv.clientHeight || 190; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
       x.fillStyle = '#060c14'; x.fillRect(0, 0, W, H); x.font = '16px "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace'; x.textAlign = 'center';
@@ -5669,7 +5690,7 @@ const STUDIO_ENGINE = (() => {
     let fl = null;
     const fpos = e => { const r = cv.getBoundingClientRect(); return [clamp((e.clientX - r.left - 14) / (r.width - 28), 0, 1), clamp((e.clientY - r.top - 18) / (r.height - 30), 0, 1), e.clientX - r.left, e.clientY - r.top]; };
     const flMove = e => { const [x, y, px, py] = fpos(e); const sh = EN.flate(x, y); drawF(px, py, sh && sh.V); };
-    cv.onpointerdown = e => { cap(cv, e); fl = e.pointerId; ensure().then(() => flMove(e)); };
+    cv.onpointerdown = e => { cap(cv, e); fl = e.pointerId; ensure().then(() => { flMove(e); if (!E.playing && !E.held.size) note('Flaten former koret som synger. Start loopen med ▶ eller hold en tangent, så hører du det.'); }); };
     cv.onpointermove = e => { if (fl === e.pointerId && E.ready) flMove(e); };
     cv.onpointerup = cv.onpointercancel = e => { if (fl !== e.pointerId) return; fl = null; EN.flate(null); drawF(); };
     if (!adv) return;
@@ -5784,14 +5805,11 @@ const STUDIO_ENGINE = (() => {
           jam = null; if (out.length) edit(s => { s.song = out.map(o => ({ sc: o.sc, n: clamp(o.n, 1, 16) })); }); note(out.length ? `Jammen ble en sang med ${out.length} deler.` : 'Ingen scenebytter ble spilt inn. Trykk på scenene i matrisen mens du spiller inn.'); render(); return; }
         jam = { i: E.player.log.length }; if (!E.playing) { E.player.launchScene(sel.sc); EN.play(); } note('Spiller inn: bytt scener i matrisen. Trykk igjen for å stoppe.'); render();
       }) }, jam ? 'Stopp innspillingen' : 'Spill inn jammen')));
-    R.append(el('p', { class: 'hint' }, 'Lydfil, stems, MIDI og prosjektfil lagres fra menyen (☰). De lages av sangen, eller av alle delene etter hverandre hvis sangen er tom.'));
+    R.append(el('p', { class: 'hint' }, 'Lydfil, lenke, MIDI, stems og prosjektfil finner du under pilen øverst til høyre. De lages av sangen, eller av alle delene etter hverandre hvis sangen er tom.'));
   }
   const fileName = ext => (CORE.projName && CORE.projName() ? CORE.projName().replace(/[^\wæøåÆØÅ -]+/g, '').trim().replace(/\s+/g, '-') : 'slu-studio') + '.' + ext;
   async function saveAs(name, blob, what) { try { await CORE.saveFile(name, blob); note(`Lagret ${what}.`); } catch (e) { note(e && e.code === 'declined' ? 'Lagring avbrutt.' : 'Kunne ikke lagre filen her.'); } }
-  async function exportWav() {
-    try { note('Regner ut lyden …'); const t0 = performance.now(); const r = await EN.exportWav(st, { onStart: d => note(`Regner ut ${Math.round(d)} s lyd …`) }); note(`Ferdig på ${((performance.now() - t0) / 1000).toFixed(1)} s. Lagrer …`); await saveAs(fileName('wav'), r.wav, `WAV (${Math.round(r.secs)} s)`); }
-    catch (e) { note('Eksporten feilet: ' + (e && e.message === 'tom' ? 'det er ingenting å spille.' : e && e.message)); }
-  }
+  async function makeWav() { note('Regner ut lyden …'); const r = await EN.exportWav(st, { onStart: d => note(`Regner ut ${Math.round(d)} s lyd …`) }); return [fileName('wav'), r.wav, `lydfilen (${Math.round(r.secs)} s)`]; }
   // ett lydspor per spor (kor, trommer, bass, syre) pluss MIDI, i én zip-fil
   async function stemsZip(onProg) {
     const T = M.TRACKS.filter(t => Object.keys(st.clips).some(k => k.startsWith(t + ':'))), files = [], NM = { kor: 'kor', tr: 'trommer', ba: 'bass', sy: 'acid' };
@@ -5801,12 +5819,9 @@ const STUDIO_ENGINE = (() => {
     if (midiB) files.push(['noter.mid', midiB instanceof Uint8Array ? midiB : new Uint8Array(midiB.buffer || midiB)]);
     return new Blob([M.zip(files)], { type: 'application/zip' });
   }
-  async function exportStems() {
-    try { const z = await stemsZip((i, n, nm) => note(`Regner ut stem ${i + 1} av ${n} (${nm}) …`)); await saveAs(fileName('stems.zip'), z, `stems (${(z.size / 1e6).toFixed(1)} MB)`); }
-    catch (e) { note('Eksporten feilet: ' + (e && e.message === 'tom' ? 'det er ingenting å spille.' : e && e.message)); }
-  }
-  async function exportMidi() { const R = Q.render(st); if (!R.ev.length) return note('Det er ingenting å lagre.'); await saveAs(fileName('mid'), new Blob([Q.midiFile(st, Q.timed(st, R))], { type: 'audio/midi' }), 'MIDI med ett spor per stemme'); }
-  async function exportProj() { const p = { app: 'slu-koret', kind: 'studio', v: 1, tekst: (CORE.lines ? CORE.lines() : []).map(l => l.text).join('\n'), studio: st }; await saveAs(fileName('sluproj.json'), new Blob([JSON.stringify(p)], { type: 'application/json' }), 'prosjektfilen'); }
+  async function makeStems() { const z = await stemsZip((i, n, nm) => note(`Regner ut spor ${i + 1} av ${n} (${nm}) …`)); return [fileName('stems.zip'), z, `stems (${(z.size / 1e6).toFixed(1)} MB)`]; }
+  async function makeMidi() { const R = Q.render(st); if (!R.ev.length) throw new Error('tom'); return [fileName('mid'), new Blob([Q.midiFile(st, Q.timed(st, R))], { type: 'audio/midi' }), 'MIDI-filen']; }
+  async function makeProj() { const p = { app: 'slu-koret', kind: 'studio', v: 1, tekst: (CORE.lines ? CORE.lines() : []).map(l => l.text).join('\n'), studio: st }; return [fileName('sluproj.json'), new Blob([JSON.stringify(p)], { type: 'application/json' }), 'prosjektfilen']; }
   async function importProj(f) { if (!f) return; try { const p = JSON.parse(await f.text()), s = p.studio || p; if (!s || !Array.isArray(s.scenes)) throw 0; hist.push(st); restore(s); note('Åpnet prosjektfilen. Teksten i Kor-modus er ikke endret.'); } catch (e) { note('Filen kunne ikke leses som et studioprosjekt.'); } }
 
   // ── menyen: ny idé, start på nytt, toneart, lagre og del, visning, måling
@@ -5819,11 +5834,8 @@ const STUDIO_ENGINE = (() => {
         el('label', {}, 'Grunntone', sel_(NOTE.map((n, i) => [i, n]), st.root, v => edit(s => { s.root = +v; }), 'sm')),
         el('label', {}, 'Skala', sel_(Object.keys(M.SCALES).map(k => [k, M.SCALE_NAMES[k]]), st.scale, v => edit(s => { s.scale = v; }), 'sm')),
         btn('Tempo ' + st.bpm + ' bpm …', openTempo, 'sm')));
-      S.append(el('h3', {}, 'Lagre og del'), el('div', { class: 'row' },
-        btn('Lydfil (WAV)', exportWav, 'sm'),
-        CORE.link && /^https?:$/.test(location.protocol) ? btn('Kopier lenke', copyLink, 'sm') : null,
-        adv ? btn('Stems (zip)', exportStems, 'sm') : null, adv ? btn('MIDI', exportMidi, 'sm') : null, adv ? btn('Prosjektfil', exportProj, 'sm') : null,
-        adv ? el('label', { style: 'cursor:pointer;background:var(--f1);border-radius:9px;padding:7px 11px;font-size:14px;color:var(--ink);min-height:36px;box-sizing:border-box' }, 'Åpne prosjektfil', el('input', { type: 'file', accept: '.json,.sluproj,application/json', hidden: true, onchange: e => importProj(e.target.files[0]) })) : null));
+      S.append(el('h3', {}, 'Lagre og del'), el('div', { class: 'row' }, btn('Lydfil, lenke, MIDI, stems …', openShare, 'sm')),
+        el('p', { class: 'hint' }, 'Samme som knappen med pilen øverst. Arbeidet lagres også av seg selv i denne nettleseren.'));
       S.append(el('h3', {}, 'Visning'), el('div', { class: 'seg' },
         el('button', { type: 'button', class: adv ? '' : 'on', onclick: () => { setAdv(false); closeSheet(); } }, 'Light'),
         el('button', { type: 'button', class: adv ? 'on' : '', onclick: () => { setAdv(true); closeSheet(); } }, 'Pro')),
@@ -5832,7 +5844,49 @@ const STUDIO_ENGINE = (() => {
       if (adv) { S.append(el('h3', {}, 'Lyden'), el('p', { class: 'hint' }, E.ready ? `${E.ctx.sampleRate} Hz · buffer ${Math.round((E.ctx.baseLatency || 0) * 1000)} ms · utgang ${Math.round((E.ctx.outputLatency || 0) * 1000)} ms · sene hendelser ${E.sched.late}${E.wl ? ' · lydtråden ' + E.wl.late : ''}` : 'Lyden er ikke startet ennå.')); MAAL.hidden = false; S.append(MAAL); }
     });
   }
-  async function copyLink() { const u = await CORE.link(); if (u.length > 30000) return note('Prosjektet er for stort for en lenke. Lagre en prosjektfil i stedet (Pro).'); try { await navigator.clipboard.writeText(u); note('Lenken er kopiert. Den åpner både teksten og studioet.'); } catch (e) { try { prompt('Kopier lenken:', u); } catch (e2) {} } }
+  // ── lagre og del: hvert valg forklarer hva du får. På iPhone regnes filen ut først, og så trykker du «Del filen»
+  // (delingsarket krever et ferskt trykk, og utregningen tar noen sekunder).
+  const canShareFiles = TOUCH && !!navigator.canShare;
+  const songSecs = () => { let bars = 0; try { bars = Q.render(st).bars.length; } catch (e) {} return bars * 4 * 60 / st.bpm; };   // samme gjennomspilling som eksporten
+  const mmss = t => t < 59.5 ? `${Math.round(t)} sekunder` : `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')} min`;
+  function openShare() {
+    if (E.ready && E.playing) EN.stop(), drawBar();
+    const what = st.song.length ? 'sangen' : 'alle delene etter hverandre', len = mmss(songSecs()), web = CORE.link && /^https?:$/.test(location.protocol);
+    openSheet('Lagre og del', S => {
+      const item = (title, desc, make) => {
+        const b = el('button', { type: 'button' }, el('b', {}, title), el('span', {}, desc)), d0 = desc;
+        let ready = null;
+        b.onclick = async () => {
+          if (b.dataset.busy) return;
+          if (ready) { const r = ready; ready = null; b.classList.remove('ready'); b.lastChild.textContent = d0; return saveAs(...r); }
+          b.dataset.busy = '1'; b.classList.add('busy'); b.lastChild.textContent = 'Lager filen …';
+          try { const r = await make(); if (!r) return;
+            if (canShareFiles) { ready = r; b.classList.add('ready'); b.lastChild.textContent = `Klar. Trykk her for å lagre eller dele ${r[2]}.`; note('Filen er klar. Trykk på den igjen for å dele.'); }
+            else await saveAs(...r); }
+          catch (e) { note(e && e.message === 'tom' ? 'Det er ingenting å lagre ennå. Legg inn noen toner først.' : 'Det gikk ikke: ' + (e && e.message)); }
+          finally { delete b.dataset.busy; b.classList.remove('busy'); if (!ready) b.lastChild.textContent = d0; }
+        };
+        return b;
+      };
+      S.append(el('p', { class: 'lead' }, `Filene lages av ${what}, ${len}. Arbeidet ditt lagres også av seg selv i denne nettleseren.`));
+      S.append(el('div', { class: 'exp' },
+        item('Lydfil (WAV)', 'Hele låta som én lydfil. Kan spilles av, sendes og legges i video overalt.', makeWav),
+        web ? item(TOUCH && navigator.share ? 'Del som lenke' : 'Kopier lenke', 'En nettadresse som åpner teksten og studioet hos mottakeren. De kan spille av og endre videre.', async () => { await copyLink(); }) : null));
+      S.append(el('h3', {}, 'Til musikkprogram'), el('div', { class: 'exp' },
+        item('MIDI', 'Bare notene, ett spor per stemme og instrument. Åpnes i GarageBand, Logic, Ableton og lignende, der du velger lydene selv.', makeMidi),
+        item('Stems (zip)', 'Hvert spor som egen lydfil (kor, trommer, bass, acid) pluss MIDI, for å mikse videre i et annet program. Tar litt lengre tid.', makeStems)));
+      S.append(el('h3', {}, 'Sikkerhetskopi'), el('div', { class: 'exp' },
+        item('Prosjektfil', 'Alt du har laget, også teksten. Åpne den her igjen senere, eller på en annen maskin.', makeProj),
+        el('label', {}, el('b', {}, 'Åpne prosjektfil …'), el('span', {}, 'Henter inn en prosjektfil du har lagret. Du kan angre med ↶.'),
+          el('input', { type: 'file', accept: '.json,.sluproj,application/json', hidden: true, onchange: e => { importProj(e.target.files[0]); closeSheet(); } }))));
+      if (canShareFiles) S.append(el('p', { class: 'hint' }, 'På iPhone åpnes delingsarket. Velg «Arkiver i Filer» for å lagre, eller en app for å sende.'));
+    });
+  }
+  async function copyLink() {
+    const u = await CORE.link(); if (u.length > 30000) return note('Prosjektet er for stort for en lenke. Lagre en prosjektfil i stedet.');
+    if (TOUCH && navigator.share) { try { await navigator.share({ url: u, title: 'SLU-studio' }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(u); note('Lenken er kopiert. Lim den inn i en melding. Den åpner både teksten og studioet.'); } catch (e) { try { prompt('Kopier lenken:', u); } catch (e2) {} }
+  }
 
   // ── lyd (Light): én korklang for hele koret (eller per stemme), samstemt ↔ levende og nivå per spor
   function vSound(R) {
@@ -5896,8 +5950,20 @@ const STUDIO_ENGINE = (() => {
     if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
     else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
     else if (e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }   // Windows: Ctrl+Y gjør om
-    else if (!e.metaKey && !e.ctrlKey && !e.altKey) noteKey(e);
+    else if (!e.metaKey && !e.ctrlKey && !e.altKey && !playKey(e, true)) noteKey(e);
   });
+  addEventListener('keyup', e => { playKey(e, false); });
+  const kbUp = c => { const k = kbHeld.get(c); if (!k) return false; kbHeld.delete(c); k.b.classList.remove('dn'); if (E.ready) EN.keyOff(k.key); return true; };
+  addEventListener('blur', () => { for (const c of [...kbHeld.keys()]) kbUp(c); });
+  // datamaskintastaturet spiller tangentene i Spill: øverste rad Q–I, nederste A–K (samme plass på norsk, amerikansk og andre tastaturer)
+  const kbHeld = new Map();
+  function playKey(e, on) {
+    if (!on && kbUp(e.code)) return true;
+    if (!playKeys || !playKeys.keys.isConnected || !$('stuSheet').hidden || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return false;
+    const b = playKeys.keys.querySelector(`[data-kb="${e.code}"]`); if (!b) return false; e.preventDefault();
+    if (on && !e.repeat && !kbHeld.has(e.code)) { const key = 'kb' + e.code; kbHeld.set(e.code, { b, key }); playKeys.down(b, key, .85); }
+    return true;
+  }
   // valgt tone i rullen: ⌫/Delete sletter, Esc fjerner valget, ↑↓ endrer tonen, ←→ flytter, shift+←→ endrer lengden
   function noteKey(e) {
     if (!roll || !roll.cv.isConnected || !$('stuSheet').hidden || selN < 0) return;
