@@ -450,6 +450,55 @@
   .studio .top h1.brand { font-size: 14px; letter-spacing: .26em; }
   .studio .top #stuMenu { margin-left: auto; }
   @media (max-width: 400px) { h1.brand, .studio .top h1.brand { font-size: 13px; letter-spacing: .2em; } }
+  /* toppvalget (Loop/Rediger/Spill/Lyd) ligger fast øverst og må dekke det som scrolles under, ellers skinner sporvalget gjennom */
+  .studio .stu-views { background: linear-gradient(var(--f1), var(--f1)), var(--bg); }
+  /* forklaringen under tonerullen: samme farger og former som i rullen */
+  .studio .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--dim); }
+  .studio .legend .lg { display: inline-flex; align-items: center; gap: 7px; }
+  .studio .legend i { display: inline-block; width: 20px; height: 11px; border-radius: 2px; flex: none; }
+  .studio .legend i.w { background: #4fd8ff; } .studio .legend i.w.ba { background: #86ff6a; } .studio .legend i.w.sy { background: #ff3d7f; }
+  .studio .legend i.h { background: #174d62; box-shadow: inset 0 0 0 1px #4fd8ff; }
+  .studio .legend i.g { height: 3px; background: rgb(134 255 106 / .5); }
+  .studio .legend i.s { background: transparent; box-shadow: inset 0 0 0 2px #fff; }
+  .studio .legend i.p { width: 2px; height: 14px; background: #86ff6a; }
+  .studio #stuNoteInfo .ni { color: var(--ink); font-size: 16px; font-weight: 600; }
+  /* ark på store skjermer: et smalt kort midt på skjermen over en dempet bakgrunn (Apple), høyst 560 px bredt (Material: maks 640) */
+  @media (min-width: 700px) {
+    .studio .sheet { left: 50%; right: auto; top: 50%; bottom: auto; width: min(560px, calc(100vw - 48px)); transform: translate(-50%, -50%); border-radius: 20px; max-height: min(88vh, 860px); padding: 22px 26px 26px; box-shadow: 0 30px 90px rgb(0 0 0 / .65), 0 0 0 1px var(--sep); }
+    .studio .sheet::before { display: none; }
+  }
+  /* velkomstarket */
+  .studio .sheet > * { flex-shrink: 0; }   /* innholdet i arket skal scrolle, ikke klemmes sammen */
+  .studio .sheet.welcome { gap: 16px; }
+  .studio .sheet.welcome .hero { display: flex; justify-content: center; align-items: flex-end; gap: 6px; height: 40px; margin-top: 6px; }
+  .studio .sheet.welcome .hero i { width: 9px; height: 100%; border-radius: 5px; transform-origin: bottom; animation: eq 1.1s ease-in-out infinite alternate; }
+  .studio .sheet.welcome .hero i:nth-child(1) { background: var(--hot); animation-delay: -.2s; }
+  .studio .sheet.welcome .hero i:nth-child(2) { background: var(--amber); animation-delay: -.7s; }
+  .studio .sheet.welcome .hero i:nth-child(3) { background: var(--cyan); animation-delay: -.4s; }
+  .studio .sheet.welcome .hero i:nth-child(4) { background: var(--phos); animation-delay: -.9s; }
+  @keyframes eq { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+  @media (prefers-reduced-motion: reduce) { .studio .sheet.welcome .hero i { animation: none; transform: scaleY(.7); } }
+  .studio .sheet.welcome .eyebrow { margin-bottom: -10px; text-align: center; font-family: var(--display); font-size: 13px; letter-spacing: .3em; color: var(--cyan); }
+  .studio .sheet.welcome:not(.first) .eyebrow { text-align: left; }
+  .studio .sheet.welcome.first .shd { justify-content: center; text-align: center; }
+  .studio .sheet.welcome .shd h2 { font-size: 24px; font-weight: 700; letter-spacing: -.015em; }
+  .studio .sheet.welcome .lead { margin: -6px auto 0; max-width: 40ch; text-align: center; color: var(--dim); font-size: 15px; line-height: 1.5; }
+  .studio .sheet.welcome:not(.first) .lead { text-align: left; margin-left: 0; }
+  .studio .sheet.welcome h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--dim); }
+  .studio .txtcard { display: grid; gap: 8px; background: var(--f1); border-radius: 14px; padding: 12px 16px 14px; }
+  .studio .txtcard .txthd { display: flex; justify-content: space-between; align-items: center; }
+  .studio .txtcard .txthd button.link { font-size: 15px; padding: 2px 0; }
+  .studio .txtcard blockquote { margin: 0; white-space: pre-line; font-size: 16px; line-height: 1.5; color: var(--ink); }
+  .studio .txtcard textarea { width: 100%; box-sizing: border-box; }
+  .studio .stylebox { display: grid; gap: 8px; }
+  .studio .sheet.welcome .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .studio .sheet.welcome button.style-card { position: relative; padding: 14px 14px 12px; min-height: 104px; justify-content: flex-start; }
+  .studio .sheet.welcome button.style-card span { line-height: 1.35; padding-right: 8px; }
+  .studio .sheet.welcome button.style-card small { margin-top: auto; padding-top: 6px; font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .studio .sheet.welcome button.style-card.on::after { content: '✓'; position: absolute; top: 10px; right: 12px; width: 22px; height: 22px; border-radius: 50%; background: var(--cyan); color: #02101a; font-size: 13px; font-weight: 700; display: grid; place-items: center; }
+  .studio .sheet.welcome .acts { position: sticky; bottom: calc(-18px - env(safe-area-inset-bottom, 0px)); margin: 2px -14px calc(-18px - env(safe-area-inset-bottom, 0px)); padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(rgb(11 19 29 / 0), #0b131d 22px); }
+  @media (max-width: 699px) { .studio .sheet.welcome { max-height: 94vh; max-height: 94dvh; gap: 14px; } .studio .sheet.welcome .hero { height: 30px; margin-top: 2px; } .studio .sheet.welcome .shd h2 { font-size: 22px; } .studio .sheet.welcome button.style-card { min-height: 0; } }
+  @media (min-width: 700px) { .studio .sheet.welcome .acts { position: static; margin: 4px 0 0; padding: 0; background: none; } }
   .studio .toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 45; max-width: min(92vw, 520px); padding: 10px 16px; border-radius: 12px; background: rgb(30 42 54 / .96); color: var(--ink); font-size: 14px; line-height: 1.35; box-shadow: 0 6px 24px rgb(0 0 0 / .45); transition: opacity .25s; pointer-events: none; }
   .studio .toast.gone { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
 </style>
@@ -457,7 +506,7 @@
 <main class="wrap">
   <header class="top">
     <h1 class="brand"><span aria-hidden="true">SLU-</span><span class="apps" role="group" aria-label="Velg SLU-koret eller SLU-studio"><button id="modeKor" type="button" aria-pressed="true" aria-label="SLU-koret">KORET</button><i aria-hidden="true">/</i><button id="modeStu" type="button" aria-pressed="false" aria-label="SLU-studio">STUDIO</button></span></h1>
-    <button id="ver" type="button" class="link ver" data-ver="60" title="Last siden på nytt">v60</button>
+    <button id="ver" type="button" class="link ver" data-ver="63" title="Last siden på nytt">v63</button>
   </header>
   <div class="stage">
     <canvas id="stage" aria-label="Fire figurer som 3D-modeller, med røret, tungen, leppene og strupen synlig inni mens de synger. Trykk på en figur for å høre den stemmen alene, dra for å dreie modellene."></canvas>
@@ -544,7 +593,7 @@
   </section>
 
   <section class="tab" id="tab-seq" role="tabpanel" aria-labelledby="tabbtn-seq" hidden>
-    <p class="what">Én takt i ravedelen. Trykk på en rute for å slå et slag av eller på. I bass og syrelinje blar hvert trykk til neste tone.</p>
+    <p class="what">Én takt i ravedelen. Trykk på en rute for å slå et slag av eller på. I bass og acidlinje blar hvert trykk til neste tone.</p>
     <p class="hint norave" id="seqNoRave" hidden>Stykket har ingen ravedel nå. Den legges til når du trykker på en rute. <button id="seqAddRave" type="button" class="quiet">Legg til ravedel</button></p>
     <p class="hint norave" id="seqAdded" hidden>Ravedelen ble lagt til herfra, så mønsteret høres i stykket. <button id="seqUndoRave" type="button" class="quiet">Fjern den igjen</button></p>
     <div class="seqwrap"><div class="seq" id="seq"></div></div>
@@ -589,7 +638,7 @@
     <div class="opts"><label>Oppsett <select id="style"><option value="koral">Bare koral</option><option value="full">Koral, så rave</option><option value="rave">Bare rave</option><option value="eget">Eget arrangement</option></select></label></div>
     <div class="arr" id="arr"></div>
     <div class="row gap">
-      <label>Ny del <select id="arrAdd"><option value="koral">Koral</option><option value="vending">Vending (oppbygging)</option><option value="rave" selected>Rave</option><option value="ravex">Rave med syrelinje</option><option value="brudd">Brudd med hakking</option><option value="slutt">Sluttakkord</option></select></label>
+      <label>Ny del <select id="arrAdd"><option value="koral">Koral</option><option value="vending">Vending (oppbygging)</option><option value="rave" selected>Rave</option><option value="ravex">Rave med acidlinje</option><option value="brudd">Brudd med hakking</option><option value="slutt">Sluttakkord</option></select></label>
       <button id="arrAddBtn" type="button">Legg til del</button>
       <span class="hint" id="arrNote" role="status"></span>
       <button id="arrBack" type="button" class="quiet" hidden>Hent tilbake det forrige egne</button>
@@ -1167,7 +1216,8 @@ const G2P = (() => {
   function parse(text, lang = 'auto') {
     const lg = lang === 'auto' ? detect(text) : lang;
     const lines = text.split(/\n+/).map(line => {
-      const words = (line.replace(/’/g, "'").match(WORD) || []).map(w => ({ w, syls: syllables(phonemes(w, lg)) })).filter(w => w.syls.length);
+      // cm: ordet står foran et komma (eller ; : –), altså en liten pause i setningen der melodien kan holde ordet
+      const ln = line.replace(/’/g, "'"), words = [...ln.matchAll(WORD)].map(m => ({ w: m[0], syls: syllables(phonemes(m[0], lg)), cm: /^\s*[,;:–—]/.test(ln.slice(m.index + m[0].length)) ? 1 : 0 })).filter(w => w.syls.length);
       if (lg === 'no') words.forEach((w, i) => {
         const lw = fold(w.w), prev = i ? fold(words[i - 1].w) : '', last = w.syls[w.syls.length - 1];
         if (/[^aeiouyæøå]et$/.test(lw) && lw.length > 4 && NO_VERBCTX.has(prev) && last.v === 'AH' && !last.co.length && !NO_DICT[lw] && !NO_NEUT.some(x => lw.endsWith(x + 'et') || lw.endsWith(x + 't') && x.endsWith('e'))) last.co.push('T');
@@ -1437,7 +1487,9 @@ const SCORE = (() => {
       const ns = act.map(() => []);
       // trykksterke stavelser får lengre tone og litt mer kraft, småord går lettere forbi
       const wt = syl.map(x => !TUNE.sungPros ? 1 : x.s.st ? 1 + .3 * TUNE.sungPros : x.s.fn ? 1 - .28 * TUNE.sungPros : 1 - .12 * TUNE.sungPros), wn = (n - 1) / (sum(wt.slice(0, n - 1)) || 1), tk = [t];
-      for (let k = 1; k < n; k++) tk.push(tk[k - 1] + per * wt[k - 1] * wn);
+      // ordet foran et komma holdes minst ett helt slag («sekken min, blir …»); resten av linjen beholder farten sin
+      const hold = syl.map(x => x.s.end && (lines[lix].words[x.wi] || {}).cm);
+      for (let k = 1; k < n; k++) { const d = per * wt[k - 1] * wn; tk.push(tk[k - 1] + (hold[k - 1] ? Math.max(d, beat) : d)); }
       syl.forEach((x, k) => {
         const last = k === n - 1, ch = last ? finCh : SEQ[(Math.floor(k / 2) + sl) % SEQ.length], a = (.58 + .32 * Math.sin(Math.PI * (k + 1) / (n + 1))) * (x.s.st ? 1.1 : x.s.fn ? .86 : .96);
         const ms = act.map(v => stK && v === top ? up(CH1[ch][v], stK[k] || 0) : v === top && k === n - 2 ? susp(CH1[finCh][v]) : CH1[ch][v]);
@@ -2338,7 +2390,7 @@ const STUDIO = (() => {
   const SCALES = { moll: [0, 2, 3, 5, 7, 8, 10], dur: [0, 2, 4, 5, 7, 9, 11], dorisk: [0, 2, 3, 5, 7, 9, 10], frygisk: [0, 1, 3, 5, 7, 8, 10], harmonisk: [0, 2, 3, 5, 7, 8, 11], mixo: [0, 2, 4, 5, 7, 9, 10], penta: [0, 3, 5, 7, 10] };
   const SCALE_NAMES = { moll: 'Moll', dur: 'Dur', dorisk: 'Dorisk', frygisk: 'Frygisk', harmonisk: 'Harmonisk moll', mixo: 'Mixolydisk', penta: 'Pentaton' };
   const TRACKS = ['kor', 'tr', 'ba', 'sy'];
-  const TRACK_NAMES = { kor: 'Kor', tr: 'Trommer', ba: 'Bass', sy: 'Syre' };
+  const TRACK_NAMES = { kor: 'Kor', tr: 'Trommer', ba: 'Bass', sy: 'Acid' };
   const DRUMS = ['k', 's', 'c', 'h', 'o', 't'];
   const DRUM_NAMES = { k: 'Stortromme', s: 'Skarptromme', c: 'Klapp', h: 'Hihat', o: 'Åpen hihat', t: 'Tam' };
   const HARMS = ['firstemt', 'unison', 'terts', 'akkord'];
@@ -2360,7 +2412,7 @@ const STUDIO = (() => {
   };
   // modulatorer (LFO): en bølge over 1/4–8 takter som beveger en lyd-parameter; høyst to per prosjekt
   const MOD_TGT = ['flt', 'sy', 'pan', 'rev', 'dly', 'kor'];
-  const MOD_TGT_NAMES = { flt: 'Filter', sy: 'Syrefilter', pan: 'Korets plass (pan)', rev: 'Rom', dly: 'Ekko på koret', kor: 'Korets nivå' };
+  const MOD_TGT_NAMES = { flt: 'Filter', sy: 'Acidfilter', pan: 'Korets plass (pan)', rev: 'Rom', dly: 'Ekko på koret', kor: 'Korets nivå' };
   const MOD_SHAPES = ['sin', 'tri', 'sag', 'firkant', 'tilfeldig'];
   const MOD_SHAPE_NAMES = { sin: 'Sinus', tri: 'Trekant', sag: 'Sagtann', firkant: 'Firkant', tilfeldig: 'Tilfeldig trapp' };
   const MOD_RATES = [.25, .5, 1, 2, 4, 8];
@@ -2407,14 +2459,16 @@ const STUDIO = (() => {
     return o;
   }
   // koret er én melodilinje (stemmene lages av harmoniseringen): to toner kan ikke starte på samme steg, og en tone
-  // slutter der neste begynner. «keep» vinner når to starter likt (tonen som nettopp ble flyttet).
+  // slutter der neste begynner. «keep» (tonen som nettopp ble flyttet) beholder alltid lengden sin: tonen foran kortes
+  // i enden, tonen bak kortes i starten, og en tone den dekker helt, faller bort.
   function mono(notes, keep) {
-    const out = [];
-    for (const n of notes.slice().sort((a, b) => a.s - b.s || (b === keep) - (a === keep))) {
-      const last = out[out.length - 1];
+    const out = [], L = notes.slice().sort((a, b) => a.s - b.s || (b === keep) - (a === keep)); let kEnd = -1;
+    for (let i = 0; i < L.length; i++) {
+      const n = L[i], last = out[out.length - 1];
       if (last && last.s === n.s) continue;
+      if (n !== keep && n.s < kEnd) { const e = n.s + n.d, nx = L[i + 1]; if (e <= kEnd || (nx && nx.s <= kEnd)) continue; n.d = e - kEnd; n.s = kEnd; }
       if (last && last.s + last.d > n.s) last.d = n.s - last.s;
-      out.push(n);
+      out.push(n); if (n === keep) kEnd = n.s + n.d;
     }
     return out;
   }
@@ -2529,7 +2583,7 @@ const STUDIO = (() => {
       ch: [['1', '5', '6', '4'], ['4', '1', '5', '1'], ['6', '4', '1', '5']],
       dr: { k: 'x.......x.......', t: '........x.....x.', s: '', c: '', h: '', o: '' }, drR: { k: 'x.......x.......', s: '....x.......x...', t: '..............x.', h: 'x...x...x...x...', c: '', o: '' },
       ba: [{ s: 0, d: 8, g: 0 }, { s: 8, d: 8, g: 0 }], syre: '', voc: 'lang' },
-    syre: { name: 'Syre', sub: 'Rask, med pumpende syrelinje', bpm: 136, scale: 'frygisk', swing: 0, tight: .25, pump: .55, harm: 'unison',
+    syre: { name: 'Acid', sub: 'Rask, med pumpende acidlinje', bpm: 136, scale: 'frygisk', swing: 0, tight: .25, pump: .55, harm: 'unison',
       ch: [['1', '1', '2', '1'], ['1', '7', '6', '2'], ['1', '1', '1', '1']],
       dr: { k: 'x...x...x...x...', h: '..x...x...x...x.', s: '', c: '....x.......x...', o: '', t: '' }, drR: { k: 'x...x...x...x...', h: 'xxXxxxXxxxXxxxXx', o: '..x...x...x...x.', c: '....x.......x...', s: '', t: '' },
       ba: [], syre: 'alle', voc: 'kort' },
@@ -2858,7 +2912,7 @@ const STUDIO_SEQ = (() => {
 
   // ── MIDI type 1: ett spor per stemme og per kompspor, 480 tikk per slag
   function midiFile(st, evs) {
-    const TPQ = 480, bt = beatSec(st), tracks = [['Sopran', 0], ['Alt', 1], ['Tenor', 2], ['Bass', 3], ['Trommer', 'd'], ['Bass-synth', 'b'], ['Syre', 's']];
+    const TPQ = 480, bt = beatSec(st), tracks = [['Sopran', 0], ['Alt', 1], ['Tenor', 2], ['Bass', 3], ['Trommer', 'd'], ['Bass-synth', 'b'], ['Acid', 's']];
     const GM = { k: 36, s: 38, c: 39, h: 42, o: 46, t: 45 };
     const vlq = n => { const b = [n & 127]; while ((n >>= 7)) b.unshift((n & 127) | 128); return b; };
     const txt = s => [...new TextEncoder().encode(s)];
@@ -3715,7 +3769,7 @@ if (typeof module !== 'undefined') module.exports = STUDIO_SEQ;
     if (!seqBuilt) return;
     const P = curPat();
     for (const c of seqCells) { const v = P[c.r][c.st]; c.el.setAttribute('aria-pressed', v ? 'true' : 'false'); c.el.textContent = c.r === 'b' || c.r === 'a' ? NOTE5[v] || '' : ''; }
-    $('seqFill').checked = P.fill !== false; $('seqNote').textContent = (seqOk() ? 'Eget mønster.' : 'Viser det automatiske mønsteret. Første trykk gjør det til ditt eget.') + ' Tallene i bass og syrelinje er trinn over akkordens grunntone: 3 følger akkorden (dur eller moll), og 7 blir 6 der septimen ikke passer i tonearten.';
+    $('seqFill').checked = P.fill !== false; $('seqNote').textContent = (seqOk() ? 'Eget mønster.' : 'Viser det automatiske mønsteret. Første trykk gjør det til ditt eget.') + ' Tallene i bass og acidlinje er trinn over akkordens grunntone: 3 følger akkorden (dur eller moll), og 7 blir 6 der septimen ikke passer i tonearten.';
   }
   // en linje glir bortover rutenettet i takt med det som spilles (ravedelen i stykket, eller «Hør mønsteret»), og trinnet under den markeres
   function seqTick(t) {
@@ -3850,7 +3904,7 @@ if (typeof module !== 'undefined') module.exports = STUDIO_SEQ;
     { const cc = SCORE.parseChords(chordStr()), pc = cc ? cc[0].pc : 2, min = cc ? cc[0].min : true, N = min ? ['c', 'ciss', 'd', 'ess', 'e', 'f', 'fiss', 'g', 'giss', 'a', 'b', 'h'] : ['C', 'Dess', 'D', 'Ess', 'E', 'F', 'Fiss', 'G', 'Ass', 'A', 'B', 'H'];
       for (const o of $('key').options) o.textContent = N[((pc + +o.value) % 12 + 12) % 12] + (min ? '-moll' : '-dur'); }
     drawSeq();
-    $('chordNote').textContent = MAJ[$('chordSel').value] ? 'Koral, rave, bass og syrelinje går i dur.' : !own ? '' : ok ? `Synger ${ok.length === 1 ? 'én akkord' : ok.length + ' akkorder'} i både koral og rave. De flyttes med valgt toneart.` : 'Kjenner ikke igjen akkordene. Skriv dem med mellomrom, for eksempel «Dm B F C». B betyr b, H betyr h, og m gir moll.';
+    $('chordNote').textContent = MAJ[$('chordSel').value] ? 'Koral, rave, bass og acidlinje går i dur.' : !own ? '' : ok ? `Synger ${ok.length === 1 ? 'én akkord' : ok.length + ' akkorder'} i både koral og rave. De flyttes med valgt toneart.` : 'Kjenner ikke igjen akkordene. Skriv dem med mellomrom, for eksempel «Dm B F C». B betyr b, H betyr h, og m gir moll.';
   };
   { const v = store.get('akkordvalg'); if (v !== null && [...$('chordSel').options].some(o => o.value === v)) $('chordSel').value = v; $('chordTxt').value = store.get('akkorder') || 'Dm B F C'; }
   $('chordSel').onchange = () => { store.set('akkordvalg', $('chordSel').value); chordShow(); changed(); };
@@ -3884,7 +3938,7 @@ if (typeof module !== 'undefined') module.exports = STUDIO_SEQ;
       slider(d, 'Oktav', -1, 1, 1, CHAR, 'oct', v, x => x ? (x > 0 ? 'én opp' : 'én ned') : 'vanlig', charCh);
     });
     const d = strip('Komp og sum');
-    slider(d, 'Trommer', 0, 1.5, .01, MIXS, 'drum', null, pct, mixLive); slider(d, 'Bass', 0, 1.5, .01, MIXS, 'bass', null, pct, mixLive); slider(d, 'Syrelinje', 0, 1.5, .01, MIXS, 'acid', null, pct, mixLive);
+    slider(d, 'Trommer', 0, 1.5, .01, MIXS, 'drum', null, pct, mixLive); slider(d, 'Bass', 0, 1.5, .01, MIXS, 'bass', null, pct, mixLive); slider(d, 'Acidlinje', 0, 1.5, .01, MIXS, 'acid', null, pct, mixLive);
     sub(d, 'Sum');
     slider(d, 'Romklang i alt', 0, 2, .02, MIXS, 'wet', null, pct, mixLive); slider(d, 'Hovednivå', .3, 1.5, .01, MIXS, 'master', null, pct, mixLive);
   }
@@ -3892,7 +3946,7 @@ if (typeof module !== 'undefined') module.exports = STUDIO_SEQ;
   buildStrips();
 
   // ── tromme- og bass-sequencer: én takt i 16 trinn. Viser det automatiske mønsteret til brukeren gjør det til sitt eget.
-  const ROWS = [['k', 'Stortromme', '#ff3d7f'], ['s', 'Skarptromme', '#ffc857'], ['h', 'Hi-hat', '#4fd8ff'], ['o', 'Åpen hi-hat', '#9fe8ff'], ['b', 'Bass', '#86ff6a'], ['a', 'Syrelinje', '#c58bff']], NOTE5 = ['', '1', '3', '5', '7', '8'];
+  const ROWS = [['k', 'Stortromme', '#ff3d7f'], ['s', 'Skarptromme', '#ffc857'], ['h', 'Hi-hat', '#4fd8ff'], ['o', 'Åpen hi-hat', '#9fe8ff'], ['b', 'Bass', '#86ff6a'], ['a', 'Acidlinje', '#c58bff']], NOTE5 = ['', '1', '3', '5', '7', '8'];
   let seqCells = [], seqCol = -1, seqPrev = null, seqHead = null, raveSnap = null;
   const curPat = () => seqOk() ? SEQ : defPat || (defPat = SCORE.build('la la la la', { style: 'rave', lang: 'en', seed }).pat);
   function buildSeq() {
@@ -3900,7 +3954,7 @@ if (typeof module !== 'undefined') module.exports = STUDIO_SEQ;
     root.append(document.createElement('span'));
     for (let st = 0; st < 16; st++) { const n = document.createElement('span'); n.className = 'num'; n.textContent = st % 4 ? '·' : st / 4 + 1; root.append(n); }
     for (const [r, name, colour] of ROWS) {
-      const l = document.createElement('span'); l.className = 'rl'; l.style.setProperty('--c', colour); { const w = document.createElement('span'), s = document.createElement('span'); w.className = 'wide'; w.textContent = name; s.className = 'narrow'; s.textContent = { k: 'Stor', s: 'Skarp', h: 'Hi-hat', o: 'Åpen', b: 'Bass', a: 'Syre' }[r]; l.append(document.createElement('i'), w, s); } root.append(l);
+      const l = document.createElement('span'); l.className = 'rl'; l.style.setProperty('--c', colour); { const w = document.createElement('span'), s = document.createElement('span'); w.className = 'wide'; w.textContent = name; s.className = 'narrow'; s.textContent = { k: 'Stor', s: 'Skarp', h: 'Hi-hat', o: 'Åpen', b: 'Bass', a: 'Acid' }[r]; l.append(document.createElement('i'), w, s); } root.append(l);
       for (let st = 0; st < 16; st++) {
         const el = document.createElement('button'); el.type = 'button'; el.className = 'cell' + (st % 4 ? '' : ' beat'); el.style.setProperty('--c', colour); el.setAttribute('aria-label', `${name}, trinn ${st + 1}`);
         el.onclick = () => seqEdit(r, st); root.append(el); seqCells.push({ el, r, st });
@@ -3937,7 +3991,7 @@ if (typeof module !== 'undefined') module.exports = STUDIO_SEQ;
   buildSeq();
 
   // ── arrangement: delene i rekkefølge. Ferdige oppsett vises som de blir; første endring gjør oppsettet til brukerens eget.
-  const ATYPE = { koral: 'Koral', vending: 'Vending (oppbygging)', rave: 'Rave', ravex: 'Rave med syrelinje', brudd: 'Brudd med hakking', slutt: 'Sluttakkord' }, hasLines = k => k === 'koral' || k === 'rave' || k === 'ravex';
+  const ATYPE = { koral: 'Koral', vending: 'Vending (oppbygging)', rave: 'Rave', ravex: 'Rave med acidlinje', brudd: 'Brudd med hakking', slutt: 'Sluttakkord' }, hasLines = k => k === 'koral' || k === 'rave' || k === 'ravex';
   // trommefanen sier fra når stykket ikke har noen ravedel, og kan legge til en
   const raveForget = () => { raveSnap = null; $('seqAdded').hidden = true; };
   $('style').addEventListener('change', raveForget);
@@ -4441,7 +4495,7 @@ if (typeof module !== 'undefined') module.exports = STUDIO_SEQ;
   $('stemsBtn').onclick = async () => {
     if (busy && stems) return pnote('Lyden oppdateres. Prøv igjen om et øyeblikk.');
     if (!stems || busy) return pnote('Trykk «Spill» først, så finnes det lyd å lagre.');
-    const ch = [...stems.parts.map(b => [b.getChannelData(0)]), [stems.drum.getChannelData(0), stems.drum.getChannelData(1)], [stems.bass.getChannelData(0)], [stems.acid.getChannelData(0)]], names = ['1-sopran', '2-alt', '3-tenor', '4-bass', '5-trommer', '6-bassynt', '7-syrelinje'];
+    const ch = [...stems.parts.map(b => [b.getChannelData(0)]), [stems.drum.getChannelData(0), stems.drum.getChannelData(1)], [stems.bass.getChannelData(0)], [stems.acid.getChannelData(0)]], names = ['1-sopran', '2-alt', '3-tenor', '4-bass', '5-trommer', '6-bassynt', '7-acidlinje'];
     if (ch[0][0].length * 16 > 180e6) return pnote('Stykket er for langt til å pakke alle stemmene i én fil. Kort ned arrangementet og prøv igjen.');
     pnote('Pakker stemmene …'); $('stemsBtn').disabled = true; await new Promise(r => setTimeout(r, 30));
     try {
@@ -5012,16 +5066,16 @@ const STUDIO_ENGINE = (() => {
   // må både starte og slutte der, og ikke komme rett etter at arket åpnet). Siden bak står stille mens arket er oppe.
   let sheetT = 0, sheetLock = false;
   function openSheet(title, build, o = {}) {
-    const S = $('stuSheet'); S.textContent = ''; S.hidden = false; $('stuSheetBg').hidden = false; S.style.transform = '';
+    const S = $('stuSheet'); S.textContent = ''; S.className = 'sheet' + (o.cls ? ' ' + o.cls : ''); S.hidden = false; $('stuSheetBg').hidden = false; S.style.transform = '';
     S.append(el('div', { class: 'shd' }, el('h2', {}, title), o.noClose ? null : btn('Ferdig', closeSheet, 'link')));
     build(S); S.scrollTop = 0; sheetT = performance.now(); sheetLock = !!o.noClose; document.documentElement.classList.add('sheet-open');
   }
-  function closeSheet() { if (MAAL.parentNode !== $('studio')) { MAAL.hidden = true; $('studio').append(MAAL); } $('stuSheet').hidden = true; $('stuSheetBg').hidden = true; $('stuSheet').textContent = ''; $('stuSheet').style.transform = ''; document.documentElement.classList.remove('sheet-open'); }
+  function closeSheet() { if (MAAL.parentNode !== $('studio')) { MAAL.hidden = true; $('studio').append(MAAL); } $('stuSheet').hidden = true; $('stuSheetBg').hidden = true; $('stuSheet').textContent = ''; $('stuSheet').className = 'sheet'; $('stuSheet').style.transform = ''; document.documentElement.classList.remove('sheet-open'); }
   { const bg = $('stuSheetBg'), S = $('stuSheet'); let down = false, sw = null;
     bg.onpointerdown = e => { down = e.target === bg; };
     bg.onclick = e => { if (!down || e.target !== bg || sheetLock || performance.now() - sheetT < 450) return; closeSheet(); };
     // dra ned i toppen av arket for å lukke det (som på iPhone)
-    S.addEventListener('pointerdown', e => { if (sheetLock || S.scrollTop > 0 || e.target.closest('button, select, input, textarea') || e.clientY - S.getBoundingClientRect().top > 56) return; sw = { y: e.clientY, id: e.pointerId }; cap(S, e); });
+    S.addEventListener('pointerdown', e => { if (sheetLock || innerWidth >= 700 || S.scrollTop > 0 || e.target.closest('button, select, input, textarea') || e.clientY - S.getBoundingClientRect().top > 56) return; sw = { y: e.clientY, id: e.pointerId }; cap(S, e); });
     S.addEventListener('pointermove', e => { if (!sw || e.pointerId !== sw.id) return; const d = Math.max(0, e.clientY - sw.y); S.style.transform = d ? `translateY(${d}px)` : ''; });
     const end = e => { if (!sw || e.pointerId !== sw.id) return; const d = e.clientY - sw.y; sw = null; if (e.type === 'pointerup' && d > 90) closeSheet(); else S.style.transform = ''; };
     S.addEventListener('pointerup', end); S.addEventListener('pointercancel', end); }
@@ -5039,17 +5093,25 @@ const STUDIO_ENGINE = (() => {
   const cap = (n, e) => { try { n.setPointerCapture(e.pointerId); } catch (x) {} };
 
   // ── startark: tekst og stilkort gir en ferdig loop
+  // Velkomstarket følger vanlig god praksis for første møte: ett tydelig mål, et ferdig valg som kan endres, få ord, og én
+  // stor knapp som alltid synes. Teksten vises som et sitat med «Endre» i stedet for et skrivefelt som må fylles ut først.
   function openIdea(first) {
     let style = 'kirkerave', root = (2 + (CORE.key ? CORE.key() : 0) + 120) % 12;
-    openSheet(first ? 'Velkommen til studioet' : 'Lag en loop av teksten', S => {
-      S.append(el('p', { class: 'hint' }, 'Her lager du en loop der koret synger teksten din, med trommer og bass. Skriv eller lim inn teksten, velg en stil og trykk «Lag loopen».'));
-      // teksten kan skrives rett her; den er den samme som i Kor-modus
-      const cur = CORE.text ? CORE.text() : (CORE.lines ? CORE.lines() : []).map(l => l.text).join('\n');
-      const ta = el('textarea', { rows: 3, spellcheck: 'false', 'aria-label': 'Teksten koret synger', placeholder: 'Én linje per frase, for eksempel:\nVi synger om havet\nog lyset som kommer', class: 'lyr' }); ta.value = cur || '';
-      S.append(el('label', { class: 'stack' }, 'Teksten koret synger', ta));
-      const cards = el('div', { class: 'cards' });
-      for (const [k, S0] of Object.entries(M.STYLES)) cards.append(el('button', { type: 'button', class: 'style-card' + (k === style ? ' on' : ''), 'aria-pressed': String(k === style), onclick: e => { style = k; for (const c of cards.children) { c.classList.remove('on'); c.setAttribute('aria-pressed', 'false'); } e.currentTarget.classList.add('on'); e.currentTarget.setAttribute('aria-pressed', 'true'); } }, el('b', {}, S0.name), el('span', {}, S0.sub)));
-      S.append(el('h3', {}, 'Stil'), cards);
+    openSheet(first ? 'Lag en låt av teksten din' : 'Lag en loop av teksten', S => {
+      S.querySelector('.shd').before(el('div', { class: 'hero', 'aria-hidden': 'true' }, el('i'), el('i'), el('i'), el('i')), el('div', { class: 'eyebrow' }, 'SLU-STUDIO'));
+      S.append(el('p', { class: 'lead' }, 'Koret synger ordene dine over trommer og bass. Velg en stil, så er loopen klar med en gang. Alt kan endres etterpå.'));
+      // teksten er den samme som i Kor-modus; den vises som et sitat, og skrivefeltet kommer fram når du vil endre den
+      const cur = CORE.text ? CORE.text() : (CORE.lines ? CORE.lines() : []).map(l => l.text).join('\n'), lines = (cur || '').split('\n').map(x => x.trim()).filter(Boolean);
+      const ta = el('textarea', { rows: Math.min(8, Math.max(4, lines.length + 1)), spellcheck: 'false', 'aria-label': 'Teksten koret synger', placeholder: 'Én linje per frase, for eksempel:\nVi synger om havet\nog lyset som kommer', class: 'lyr' }); ta.value = cur || '';
+      const box = el('div', { class: 'txtcard' });
+      const showText = () => { box.textContent = ''; box.append(el('div', { class: 'txthd' }, el('h3', {}, 'Teksten koret synger'), btn('Endre', () => { box.textContent = ''; box.append(el('h3', {}, 'Teksten koret synger'), ta); ta.focus(); }, 'link')),
+        el('blockquote', {}, lines.slice(0, 4).join('\n')), lines.length > 4 ? el('span', { class: 'hint' }, `+ ${lines.length - 4} linjer til`) : ''); };
+      if (lines.length) showText(); else box.append(el('h3', {}, 'Teksten koret synger'), ta);
+      S.append(box);
+      const cards = el('div', { class: 'cards', role: 'radiogroup', 'aria-label': 'Stil' });
+      for (const [k, S0] of Object.entries(M.STYLES)) cards.append(el('button', { type: 'button', role: 'radio', class: 'style-card' + (k === style ? ' on' : ''), 'aria-checked': String(k === style), onclick: e => { style = k; for (const c of cards.children) { c.classList.remove('on'); c.setAttribute('aria-checked', 'false'); } e.currentTarget.classList.add('on'); e.currentTarget.setAttribute('aria-checked', 'true'); } },
+        el('b', {}, S0.name), el('span', {}, S0.sub), el('small', {}, S0.bpm + ' bpm')));
+      S.append(el('div', { class: 'stylebox' }, el('h3', {}, 'Stil'), cards));
       if (adv) S.append(el('div', { class: 'row' }, el('label', {}, 'Toneart', sel_(NOTE.map((n, i) => [i, n]), root, v => { root = +v; }, 'sm'))));
       S.append(el('div', { class: 'acts' }, el('button', { type: 'button', class: 'primary big', onclick: () => {
         const t = ta.value.trim(); if (CORE.setText && t !== (cur || '').trim()) { CORE.setText(ta.value); txtCache = null; }
@@ -5059,8 +5121,8 @@ const STUDIO_ENGINE = (() => {
         changed({ quiet: true }); if (E.ready) for (let v = 0; v < 4; v++) EN.swapVoice(st, v);
         sel = { tr: 'kor', sc: 1 }; selN = -1; followSc = -1; view = 'matrise'; store.set('studio-visning', view); closeSheet(); render(); scrollTo(0, 0);
         ensure().then(() => { if (E.playing) EN.stop(); E.player.launchScene(1); EN.play(); }).catch(() => {});
-      } }, 'Lag loopen'), first ? btn('Eller start med et tomt studio', () => { const t = ta.value.trim(); if (CORE.setText && t && t !== (cur || '').trim()) { CORE.setText(ta.value); txtCache = null; } closeSheet(); sel = { tr: 'kor', sc: 0 }; render(); }, 'link') : null));
-    }, { noClose: first });
+      } }, 'Lag loopen'), first ? btn('Start med et tomt studio', () => { const t = ta.value.trim(); if (CORE.setText && t && t !== (cur || '').trim()) { CORE.setText(ta.value); txtCache = null; } closeSheet(); sel = { tr: 'kor', sc: 0 }; render(); }, 'link') : null));
+    }, { noClose: first, cls: 'welcome' + (first ? ' first' : '') });
   }
   function openTempo() {
     openSheet('Tempo og takt', S => {
@@ -5123,7 +5185,7 @@ const STUDIO_ENGINE = (() => {
   function vLoop(R) {
     const empty = !Object.keys(st.clips).length;
     if (empty) R.append(el('div', { class: 'empty' }, el('b', {}, 'Et tomt studio'),
-      el('p', { class: 'hint' }, 'Lag en ferdig loop av teksten, eller bygg selv: legg til kor, trommer, bass eller syre i delen under.'),
+      el('p', { class: 'hint' }, 'Lag en ferdig loop av teksten, eller bygg selv: legg til kor, trommer, bass eller acid i delen under.'),
       el('div', { class: 'row' }, btn('Lag en loop av teksten', () => openIdea(false), 'primary'))));
     else R.append(tip('loop', 'Slik bruker du studioet', [
       'Sangen består av deler: intro, vers, refreng og bro. Trykk på en del for å høre den.',
@@ -5214,7 +5276,7 @@ const STUDIO_ENGINE = (() => {
           chRow.append(sel_(co, p.d + p.x, v => { edit(s => { s.scenes[i].ch[b] = v; }, { quiet: true }); }, 'sm'));
         }
         chRow.append(btn('+', () => { edit(s => { if (s.scenes[i].ch.length < 16) s.scenes[i].ch.push(s.scenes[i].ch[s.scenes[i].ch.length - 1]); }); draw(); }, 'quiet sm'), S.ch.length > 1 ? btn('−', () => { edit(s => { s.scenes[i].ch.pop(); }); draw(); }, 'quiet sm') : null);
-        Sh.append(chRow, el('p', { class: 'hint' }, 'Én akkord per takt. Koret, bassen og syren følger dem.' + (adv ? ' Romertallene er trinn i skalaen.' : '')));
+        Sh.append(chRow, el('p', { class: 'hint' }, 'Én akkord per takt. Koret, bassen og acidlinjen følger dem.' + (adv ? ' Romertallene er trinn i skalaen.' : '')));
         if (adv) Sh.append(el('h3', {}, 'Automasjon per takt'), el('p', { class: 'hint' }, 'Trykk på en rute for å skru verdien opp (0, ¼, ½, ¾, full). Hold for å fjerne banen.'));
         if (adv) for (const l of M.LANES) {
           const row = el('div', { class: 'row', style: 'gap:3px' }, el('span', { style: 'width:52px;font-size:11px' }, M.LANE_NAMES[l])), a = S.auto[l] || [];
@@ -5255,16 +5317,16 @@ const STUDIO_ENGINE = (() => {
     }
     const k = sel.tr + ':' + sel.sc, after = [];
     R.append(tip('rediger', 'Slik endrer du', [
-      sel.tr === 'tr' ? 'Trykk i rutenettet for å sette eller fjerne et slag. Dra opp for et sterkt slag, ned for et svakt.' : 'Trykk i rutenettet for å sette en tone. Dra for å flytte, to raske trykk fjerner.',
-      sel.tr === 'tr' ? 'Hver rad er en tromme. Hver kolonne er en sekstendedel; fire kolonner er ett slag.' : 'Høyere opp er lysere toner. ' + (sel.tr === 'kor' ? 'Ordene står under tonene, én stavelse per tone.' : ''),
-      'Angre med ↶ nederst til venstre. Det du endrer, høres med en gang mens loopen spiller.']));
+      sel.tr === 'tr' ? 'Trykk i rutenettet for å sette eller fjerne et slag. Dra opp for et sterkt slag, ned for et svakt.' : sel.tr === 'kor' ? 'Hver blokk er ett ord eller én stavelse av teksten. Jo høyere opp, jo lysere synger koret.' : 'Hver blokk er en tone. Jo høyere opp, jo lysere.',
+      sel.tr === 'tr' ? 'Hver rad er en tromme. Hver kolonne er en sekstendedel; fire kolonner er ett slag.' : 'Trykk i en tom rute for å sette en tone. Dra en blokk for å flytte den, dra i høyre kant for å gjøre den lengre. To raske trykk fjerner den.',
+      'Angre med ↶ nederst til venstre. Det du endrer, høres med en gang mens loopen spiller.' + (sel.tr !== 'tr' && matchMedia('(pointer: fine)').matches ? ' På tastaturet: ⌫ sletter den valgte tonen, piltastene flytter den, Esc slipper den.' : '')]));
     if (!adv) {
       // Light: rullen øverst, så det som former klippet mest, og resten bak «Mer»
       const g = el('div', { class: 'row' });
       if (sel.tr === 'kor') { const T = text(); g.append(
         el('label', {}, 'Tekst', sel_(T.map((l, i) => [i, (i + 1) + ': ' + lineName(i, l)]), Math.min(c.li, T.length - 1), v => edit(s => { s.clips[k].li = +v; }), 'sm')),
         el('label', {}, 'Stemmer', sel_(HARM_OPTS, c.harm, v => edit(s => { s.clips[k].harm = v; }), 'sm'))); }
-      g.append(btn({ kor: 'Ny melodi', tr: 'Nytt mønster', ba: 'Ny bassgang', sy: 'Ny syrelinje' }[sel.tr], () => dice(k), 'sm', { title: 'Lager et nytt forslag. Angre med ↶.' }), btn('Mer …', () => openClipMenu(k), 'sm'));
+      g.append(btn({ kor: 'Ny melodi', tr: 'Nytt mønster', ba: 'Ny bassgang', sy: 'Ny acidlinje' }[sel.tr], () => dice(k), 'sm', { title: 'Lager et nytt forslag. Angre med ↶.' }), btn('Mer …', () => openClipMenu(k), 'sm'));
       after.push(g);
       if (c.off) R.append(el('div', { class: 'row' }, el('span', { class: 'hint' }, `${nm} er dempet i denne delen.`), btn('Slå på', () => toggleTrack(sel.tr, sel.sc), 'sm on')));
     } else R.append(el('div', { class: 'row' },
@@ -5357,10 +5419,14 @@ const STUDIO_ENGINE = (() => {
 
   // stavelsesrullen (kor) og tonerullen (bass, syre): steg vannrett, skalatrinn loddrett, teksten under tonene
   function vRoll(R, c, k) {
-    const tr = sel.tr, kor = tr === 'kor', gMin = kor ? -5 : -7, gMax = kor ? 11 : 9, rows = gMax - gMin + 1, RH = 17, LW = 28, LY = kor ? 30 : 0;
+    const tr = sel.tr, kor = tr === 'kor', gMin = kor ? -5 : -7, gMax = kor ? 11 : 9, rows = gMax - gMin + 1, RH = kor ? 21 : 18, LW = 28, LY = 0;
     const wrap = el('div', { class: 'roll-wrap' }), cv = el('canvas', { 'aria-label': kor ? 'Stavelsesrull: trykk for å sette en tone, dra opp og ned for å endre trinn' : 'Tonerull' });
     wrap.append(cv); R.append(wrap);
-    R.append(el('p', { class: 'hint' }, !adv ? 'Trykk for å sette en tone, dra for å flytte, to trykk fjerner.' + (kor && c.harm !== 'unison' ? ' De grønne strekene er stemmene under melodien.' : '') : kor ? 'Trykk for å sette en tone. Dra den opp eller ned for å endre trinn, sidelengs for å flytte, fra høyre kant for å endre lengden. Hold på en tone for låser og betingelser; to raske trykk sletter den. De svake strekene er altet og tenoren.' : 'Trykk for å sette en tone, dra for å endre. Hold på en tone for aksent, gli og betingelser.'));
+    // forklaringen under rullen: hva fargene og formene betyr, med de samme tegnene som i rullen
+    const sw_ = (cls, t) => el('span', { class: 'lg' }, el('i', { class: cls }), t);
+    R.append(el('div', { class: 'legend' }, kor ? sw_('w', 'tone med ord') : sw_('w ' + tr, 'tone'), kor ? sw_('h', 'holder ordet lenger') : null,
+      kor && c.harm !== 'unison' ? sw_('g', 'stemmene under') : null, sw_('s', 'valgt: dra kanten for lengde'), sw_('p', 'her er loopen nå')));
+    if (adv) R.append(el('p', { class: 'hint' }, kor ? 'Trykk for å sette en tone. Dra den opp eller ned for å endre trinn, sidelengs for å flytte, fra høyre kant for å endre lengden. Hold på en tone for låser og betingelser; to raske trykk sletter den. De grønne strekene er altet og tenoren.' : 'Trykk for å sette en tone, dra for å endre. Hold på en tone for aksent, gli og betingelser.'));
     const info = el('div', { class: 'row', id: 'stuNoteInfo' }); R.append(info);
     const dpr = Math.min(2, devicePixelRatio || 1);
     // smale skjermer viser en side (én eller to takter) av gangen; fingeren tegner, så rullen kan ikke dras sidelengs
@@ -5388,32 +5454,48 @@ const STUDIO_ENGINE = (() => {
       // tonene tegnes bare innenfor rutenettet, så en tone fra forrige side ikke legger seg over tonenavnene
       x.save(); x.beginPath(); x.rect(LW, 0, W - LW, rows * RH); x.clip();
       if (kor) ghost.forEach((gv, i) => { const n = c.notes[i]; if (!n) return; for (const g of gv) if (g >= gMin && g <= gMax) { x.fillStyle = 'rgba(134,255,106,.28)'; x.fillRect(X(n.s) + 2, yOf(g) + RH / 2 - 1, n.d * sw - 4, 3); } });
+      // hver blokk er en tone; i koret står ordet inne i blokken, og en tone som holder ordet lenger, henger på den forrige
+      const syl = []; { let cnt = c.s0 || 0; for (const n of c.notes) syl.push(n.mel ? cnt - 1 : cnt++); }
+      const pl = ph !== undefined && ph !== null ? ph : -1, col = TCOL[tr];
       c.notes.forEach((n, i) => {
-        if (n.g < gMin || n.g > gMax) return; const X0 = X(n.s), Y = yOf(n.g), w = n.d * sw;
-        x.fillStyle = i === selN ? '#ffc857' : n.mel ? '#2a7d99' : TCOL[tr]; x.globalAlpha = n.p !== undefined ? .45 + .55 * n.p / 100 : 1; x.fillRect(X0 + 1, Y + 2, w - 2, RH - 4); x.globalAlpha = 1;
-        if (n.acc) { x.fillStyle = '#02050a'; x.fillRect(X0 + 3, Y + 4, 4, RH - 8); }
-        if (n.sl) { x.strokeStyle = '#ffc857'; x.beginPath(); x.moveTo(X0 + w - 6, Y + RH - 3); x.lineTo(X0 + w + 4, Y + 3); x.stroke(); }
+        if (n.g < gMin || n.g > gMax) return; const X0 = X(n.s), Y = yOf(n.g), w = n.d * sw, on = pl >= n.s && pl < n.s + n.d, pr = c.notes[i - 1];
+        if (kor && n.mel && pr) { x.strokeStyle = col; x.globalAlpha = .7; x.lineWidth = 2; x.beginPath(); x.moveTo(X(pr.s + pr.d) - 1, yOf(pr.g) + RH / 2); x.lineTo(X0 + 1, Y + RH / 2); x.stroke(); x.globalAlpha = 1; x.lineWidth = 1; }
+        x.globalAlpha = n.p !== undefined ? .45 + .55 * n.p / 100 : 1;
+        if (kor && n.mel) { x.fillStyle = on ? '#2f8fb0' : '#174d62'; x.fillRect(X0 + 1, Y + 2, w - 2, RH - 4); x.strokeStyle = col; x.strokeRect(X0 + 1.5, Y + 2.5, w - 3, RH - 5); }
+        else { x.fillStyle = on ? '#e9fbff' : col; x.fillRect(X0 + 1, Y + 2, w - 2, RH - 4); }
+        x.globalAlpha = 1;
+        if (on) { x.shadowColor = col; x.shadowBlur = 10; x.strokeStyle = col; x.strokeRect(X0 + 1.5, Y + 2.5, w - 3, RH - 5); x.shadowBlur = 0; }
+        if (n.acc) { x.fillStyle = '#02050a'; x.fillRect(X0 + 3, Y + 4, 3, RH - 8); }
+        if (n.sl) { x.strokeStyle = '#ffffff'; x.beginPath(); x.moveTo(X0 + w - 6, Y + RH - 3); x.lineTo(X0 + w + 4, Y + 3); x.stroke(); }
         if (n.lk) { x.fillStyle = '#ff3d7f'; x.beginPath(); x.arc(X0 + w - 5, Y + 5, 3, 0, 7); x.fill(); }
+        // teksten i blokken: ordet i koret, tonenavnet ellers. Får den ikke plass, står den lyst over blokken.
+        const name = kor ? (n.mel ? '…' + sylTxt(c.li, syl[i]) : (n.lk && n.lk.v ? sylTxt(c.li, syl[i]) + '(' + M.VOWEL_TXT[n.lk.v] + ')' : sylTxt(c.li, syl[i]))) : (w >= 30 && !c.fol ? nn(tonic + Q.semi(sc, n.g) + (tr === 'ba' || tr === 'sy' ? 12 * (c.oct || 0) : 0)) : '');
+        if (name) { x.font = (kor ? '600 12px ' : '600 10px ') + '-apple-system, BlinkMacSystemFont, system-ui, sans-serif';
+          if (x.measureText(name).width <= w - 7) { x.fillStyle = kor && n.mel ? '#cfefff' : '#02050a'; x.fillText(name, X0 + 4, Y + RH / 2 + 4); }
+          else if (kor) { const nx = c.notes[i + 1], room = ((nx ? nx.s : c.len) - n.s) * sw - 4; let t = name; while (t.length > 1 && x.measureText(t).width > room) t = t.slice(0, -1);
+            if (room > 8) { x.fillStyle = '#d4eefb'; x.fillText(t, X0 + 2, Y - 2 < 10 ? Y + RH + 11 : Y - 2); } } }
         const marks = (n.p !== undefined ? n.p + '%' : '') + (n.ab ? ' ' + n.ab.join(':') : '') + (n.f ? ' ' + { 1: 'FILL', '-1': '!FILL', 2: '1ST', '-2': '!1ST' }[n.f] : '') + (n.r > 1 ? ' ×' + n.r : '');
-        if (marks && w > 24) { x.fillStyle = '#02050a'; x.font = '8px IBM Plex Mono, monospace'; x.fillText(marks.trim(), X0 + 3, Y + RH - 5); }
+        if (marks && adv) { x.fillStyle = '#ffc857'; x.font = '8px IBM Plex Mono, monospace'; x.fillText(marks.trim(), X0 + 2, Y + RH + 8); }
+        // valgt tone: hvit ramme og et grep i høyre kant som viser at den kan dras lengre
+        if (i === selN) { x.strokeStyle = '#ffffff'; x.lineWidth = 2; x.strokeRect(X0 + 1, Y + 1, w - 2, RH - 2); x.lineWidth = 1;
+          x.fillStyle = '#ffffff'; x.fillRect(X0 + w - 6, Y + 5, 1.5, RH - 10); x.fillRect(X0 + w - 3.5, Y + 5, 1.5, RH - 10); }
       });
       x.restore();
-      if (kor) { x.fillStyle = '#02050a'; x.fillRect(0, rows * RH, W, LY); let cnt = c.s0 || 0; x.font = '12px -apple-system, BlinkMacSystemFont, system-ui, sans-serif';
-        c.notes.forEach((n, i) => { const si = n.mel ? cnt - 1 : cnt++; if (n.s < off || n.s >= off + vis) return;
-          const nx = c.notes[i + 1], room = ((nx ? Math.min(nx.s, n.s + Math.max(n.d, 4)) : n.s + Math.max(n.d, 4)) - n.s) * sw - 3;
-          let t = n.mel ? '–' : (n.lk && n.lk.v ? sylTxt(c.li, si) + '(' + M.VOWEL_TXT[n.lk.v] + ')' : sylTxt(c.li, si));
-          while (t.length > 1 && x.measureText(t).width > room) t = t.slice(0, -1);
-          if (room < 6) return; x.fillStyle = i === selN ? '#ffc857' : n.mel ? '#6c8fa3' : '#d4eefb'; x.fillText(t, X(n.s) + 2, rows * RH + 19); }); }
       if (ph !== undefined && ph !== null && ph >= off && ph < off + vis) { x.fillStyle = '#86ff6a'; x.fillRect(X(ph), 0, 2, rows * RH); }
     }
+    // den valgte tonen i klartekst: hvilket ord, hvilken tone og hvor lang, og om den synger et nytt ord eller holder det forrige
+    const slag = d => ({ 1: '¼ slag', 2: '½ slag', 3: '¾ slag', 4: '1 slag', 6: '1½ slag', 8: '2 slag', 12: '3 slag', 16: '4 slag' })[d] || String(d / 4).replace('.', ',') + ' slag';
     function showInfo() {
-      info.textContent = ''; const n = c.notes[selN]; if (!n) { info.append(el('span', { class: 'hint' }, c.notes.length ? `${c.notes.length} toner. Trykk på en for å velge den.` : 'Ingen toner ennå.')); return; }
+      info.textContent = ''; const n = c.notes[selN];
+      if (!n) { info.append(el('span', { class: 'hint' }, c.notes.length ? 'Trykk på en blokk for å velge den, eller i en tom rute for å sette en ny tone.' : 'Ingen toner ennå. Trykk i rutenettet for å sette en.')); return; }
       let cnt = c.s0 || 0; for (let i = 0; i < selN; i++) if (!c.notes[i].mel) cnt++;
-      info.append(...[el('b', { style: 'color:var(--amber);font-size:12px' }, kor ? `«${n.mel ? '–' : sylTxt(c.li, cnt)}»` : 'Tone'), el('span', { class: 'hint' }, `steg ${n.s + 1}, ${n.d} lang, trinn ${n.g}`),
-        kor ? el('button', { type: 'button', class: 'sm ' + (n.mel ? 'on' : 'quiet'), onclick: () => edit(s => { const q = s.clips[k].notes[selN]; q.mel = q.mel ? 0 : 1; }) }, 'Melisma') : null,
+      const sc = Q.scaleOf(st), tone = kor ? nn(Q.korTonic(st) + Q.semi(sc, n.g)) : c.fol ? '' : nn(Q.bassTonic(st) + (tr === 'sy' ? 12 : 0) + 12 * (c.oct || 0) + Q.semi(sc, n.g));
+      const word = kor ? sylTxt(c.li, n.mel ? cnt - 1 : cnt) : '';
+      info.append(...[el('b', { class: 'ni' }, kor ? `«${word}»` : 'Tone'), el('span', { class: 'hint' }, [tone, slag(n.d)].filter(Boolean).join(' · ')),
+        kor && selN > 0 ? el('button', { type: 'button', class: 'sm ' + (n.mel ? 'on' : 'quiet'), 'aria-pressed': String(!!n.mel), title: 'Tonen synger videre på ordet foran i stedet for neste ord i teksten', onclick: () => edit(s => { const q = s.clips[k].notes[selN]; q.mel = q.mel ? 0 : 1; }) }, n.mel ? `Holder «${word}» ✓` : 'Hold ordet foran') : null,
         !kor ? el('button', { type: 'button', class: 'sm ' + (n.acc ? 'on' : 'quiet'), onclick: () => edit(s => { const q = s.clips[k].notes[selN]; q.acc = q.acc ? 0 : 1; }) }, 'Aksent') : null,
         tr === 'sy' ? el('button', { type: 'button', class: 'sm ' + (n.sl ? 'on' : 'quiet'), onclick: () => edit(s => { const q = s.clips[k].notes[selN]; q.sl = q.sl ? 0 : 1; }) }, 'Gli') : null,
-        adv ? btn('Mer …', () => openNote(k), 'quiet sm') : null, btn('Slett tonen', () => { edit(s => { s.clips[k].notes.splice(selN, 1); }); selN = -1; }, 'quiet sm')].filter(Boolean));
+        adv ? btn('Mer …', () => openNote(k), 'quiet sm') : null, btn('Slett tonen', () => { const i = selN; selN = -1; edit(s => { s.clips[k].notes.splice(i, 1); }); }, 'quiet sm'), btn('Ferdig', () => { selN = -1; render(); }, 'link')].filter(Boolean));
     }
     size(); calcGhost(); draw(); showInfo();
     let drag = null, lastTapN = { i: -1, t: 0 };
@@ -5437,6 +5519,8 @@ const STUDIO_ENGINE = (() => {
       calcGhost(); draw(); showInfo();
     };
     cv.onpointermove = e => {
+      if (!drag && e.pointerType === 'mouse') { const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, s = sAt(px), g = gAt(py), n = py < rows * RH && px >= LW ? c.notes.find(q => s >= q.s && s < q.s + q.d && q.g === g) : null;
+        cv.style.cursor = !n ? 'crosshair' : px > X(n.s + n.d) - Math.max(8, sw * .45) ? 'ew-resize' : 'grab'; }
       if (!drag) return; const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, ds = Math.round((px - drag.x0) / sw), dg = -Math.round((py - drag.y0) / RH);
       if (!ds && !dg) return; drag.moved = true; clearTimeout(drag.lp);
       const o = drag.obj;
@@ -5451,7 +5535,7 @@ const STUDIO_ENGINE = (() => {
     cv.onpointerup = cv.onpointercancel = () => { if (drag) { clearTimeout(drag.lp);
         if (kor && drag.moved) { const o = drag.obj; drag.G.edit(s2 => { const x = s2.clips[k], n = x.notes.includes(o) ? o : x.notes[selN]; x.notes = M.mono(x.notes, n); selN = x.notes.indexOf(n); }, { quiet: true }); }
         drag.G.end(); if (drag.moved) render(); } drag = null; };
-    roll = { draw, c, k, tr, follow: ph => { if (drag || vis >= c.len || (ph >= off && ph < off + vis)) return false; page = Math.floor(ph / vis) * vis / 16; size(); calcGhost(); return true; } };
+    roll = { draw, c, k, tr, cv, gMin, gMax, follow: ph => { if (drag || vis >= c.len || (ph >= off && ph < off + vis)) return false; page = Math.floor(ph / vis) * vis / 16; size(); calcGhost(); return true; } };
     requestAnimationFrame(() => { size(); draw(); });
   }
   // en kort forsmak på tonen når den settes eller flyttes (bass og syre som synth, kor som én stavelse)
@@ -5486,7 +5570,7 @@ const STUDIO_ENGINE = (() => {
             ...slider('Konsonanter', lk.cs === undefined ? 1 : lk.cs, 0, 2, .1, (s, v) => { const q = s.clips[k].notes[selN]; q.lk = { ...(q.lk || {}) }; if (v === 1) delete q.lk.cs; else q.lk.cs = v; if (!Object.keys(q.lk).length) delete q.lk; }, pct)));
           S.append(el('div', { class: 'row' }, el('button', { type: 'button', class: 'sm ' + (n.mel ? 'on' : 'quiet'), onclick: () => set(q => { q.mel = q.mel ? 0 : 1; }) }, 'Melisma (hold forrige stavelse)'), n.lk ? btn('Fjern låsene', () => set(q => { delete q.lk; }), 'quiet sm') : null));
         } else S.append(el('div', { class: 'row' }, el('button', { type: 'button', class: 'sm ' + (n.acc ? 'on' : 'quiet'), onclick: () => set(q => { q.acc = q.acc ? 0 : 1; }) }, 'Aksent'), tr === 'sy' ? el('button', { type: 'button', class: 'sm ' + (n.sl ? 'on' : 'quiet'), onclick: () => set(q => { q.sl = q.sl ? 0 : 1; }) }, 'Gli til neste') : null));
-        S.append(el('div', { class: 'row' }, btn('Slett tonen', () => { edit(s => { s.clips[k].notes.splice(selN, 1); }); selN = -1; closeSheet(); }, 'quiet sm')));
+        S.append(el('div', { class: 'row' }, btn('Slett tonen', () => { const i = selN; selN = -1; closeSheet(); edit(s => { s.clips[k].notes.splice(i, 1); }); }, 'quiet sm')));
         for (const inp of S.querySelectorAll('input[type=range]')) inp.addEventListener('change', () => { if (roll) roll.draw(); });
       };
       draw();
@@ -5574,7 +5658,7 @@ const STUDIO_ENGINE = (() => {
     pads.onpointerdown = e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); cap(pads, e); pd.set(e.pointerId, b); b.classList.add('dn'); ensure().then(() => EN.pad(b.dataset.p, true)); };
     pads.onpointerup = pads.onpointercancel = e => { const b = pd.get(e.pointerId); if (!b) return; pd.delete(e.pointerId); b.classList.remove('dn'); EN.pad(b.dataset.p, false); };
     R.append(pads);
-    R.append(el('h2', {}, 'Akkorder'), el('p', { class: 'hint' }, 'Hold en akkord: koret, bassen og syren bytter til den fra neste takt. Slipp, så følger de scenen igjen.'));
+    R.append(el('h2', {}, 'Akkorder'), el('p', { class: 'hint' }, 'Hold en akkord: koret, bassen og acidlinjen bytter til den fra neste takt. Slipp, så følger de scenen igjen.'));
     const er = el('div', { class: 'row' }); for (const [x, t] of [['', 'Treklang'], ['7', 'Septim'], ['s', 'Sus4'], ['9', 'Add9']]) er.append(el('button', { type: 'button', class: 'sm ' + (ext === x ? 'on' : 'quiet'), onclick: () => { ext = x; render(); } }, t));
     const ch = el('div', { class: 'chords' }); for (let d = 1; d <= 7; d++) ch.append(el('button', { type: 'button', 'data-d': d }, M.ROMAN[d - 1]));
     const cd = new Map();
@@ -5584,7 +5668,7 @@ const STUDIO_ENGINE = (() => {
     const fill = el('button', { type: 'button', class: 'quiet', style: 'width:100%' }, 'Hold for FILL');
     fill.onpointerdown = () => { ensure().then(() => { E.player.fill = true; }); fill.className = 'on'; }; fill.onpointerup = fill.onpointercancel = fill.onpointerleave = () => { if (E.ready) E.player.fill = false; fill.className = 'quiet'; };
     R.append(el('p', { class: 'hint' }, 'Toner og slag merket «bare FILL» spilles mens du holder.'), fill);
-    R.append(el('h2', {}, 'Morfing A ↔ B'), el('p', { class: 'hint' }, 'Lagre to klanger (stemmer, miks, syre, pumping), og gli mellom dem.'));
+    R.append(el('h2', {}, 'Morfing A ↔ B'), el('p', { class: 'hint' }, 'Lagre to klanger (stemmer, miks, acid, pumping), og gli mellom dem.'));
     R.append(el('div', { class: 'row' }, btn('Lagre A', () => edit(s => { const sn = M.snap(s); s.morph = s.morph ? { ...s.morph, A: sn } : { A: sn, B: sn, x: 0 }; }), 'quiet sm'), btn('Lagre B', () => edit(s => { const sn = M.snap(s); s.morph = s.morph ? { ...s.morph, B: sn } : { A: sn, B: sn, x: 1 }; }), 'quiet sm')));
     if (st.morph) R.append(el('div', { class: 'kv' }, ...slider('A ↔ B', st.morph.x, 0, 1, .01, (s, v) => { M.morphApply(s, v); }, v => Math.round(v * 100) + ' % B')));
   }
@@ -5643,7 +5727,7 @@ const STUDIO_ENGINE = (() => {
       R.append(s);
     }
     R.append(el('h2', {}, 'Master'), el('div', { class: 'kv' }, ...slider('Nivå', st.master.lvl, .2, 1.5, .01, (x, v) => { x.master.lvl = v; }, pct), ...slider('Filter', st.master.flt, 0, 1, .01, (x, v) => { x.master.flt = v; }, v => v >= 1 ? 'åpent' : pct(v)), ...slider('Pumping', st.pump, 0, 1, .01, (x, v) => { x.pump = v; }, pct), ...slider('Sving', st.swing, 0, .6, .01, (x, v) => { x.swing = v; }, pct)));
-    R.append(el('h2', {}, 'Syre'), el('div', { class: 'row' }, el('label', {}, 'Bølge ', sel_([['saw', 'Sagtann'], ['square', 'Firkant']], st.sy.wave, v => edit(x => { x.sy.wave = v; }, { quiet: true })))),
+    R.append(el('h2', {}, 'Acid'), el('div', { class: 'row' }, el('label', {}, 'Bølge ', sel_([['saw', 'Sagtann'], ['square', 'Firkant']], st.sy.wave, v => edit(x => { x.sy.wave = v; }, { quiet: true })))),
       el('div', { class: 'kv' }, ...slider('Filter', st.sy.cut, 0, 1, .01, (x, v) => { x.sy.cut = v; }, pct), ...slider('Resonans', st.sy.res, 0, 1, .01, (x, v) => { x.sy.res = v; }, pct), ...slider('Konvolutt', st.sy.env, 0, 1, .01, (x, v) => { x.sy.env = v; }, pct), ...slider('Utklang', st.sy.dec, 0, 1, .01, (x, v) => { x.sy.dec = v; }, pct)));
     R.append(el('h2', {}, 'Modulatorer'), el('p', { class: 'hint' }, 'En modulator beveger en innstilling fram og tilbake i takt med musikken, for eksempel et filter som åpner seg over to takter. Den følger med i eksporten.'));
     const mods = st.mods || [];
@@ -5688,7 +5772,7 @@ const STUDIO_ENGINE = (() => {
   }
   // ett lydspor per spor (kor, trommer, bass, syre) pluss MIDI, i én zip-fil
   async function stemsZip(onProg) {
-    const T = M.TRACKS.filter(t => Object.keys(st.clips).some(k => k.startsWith(t + ':'))), files = [], NM = { kor: 'kor', tr: 'trommer', ba: 'bass', sy: 'syre' };
+    const T = M.TRACKS.filter(t => Object.keys(st.clips).some(k => k.startsWith(t + ':'))), files = [], NM = { kor: 'kor', tr: 'trommer', ba: 'bass', sy: 'acid' };
     if (!T.length) throw new Error('tom'); let midiB = null;
     for (const [i, t] of T.entries()) { const s2 = JSON.parse(JSON.stringify(st)); for (const k of M.TRACKS) { s2.mix[k].solo = k === t; s2.mix[k].mute = k === t ? false : s2.mix[k].mute; } if (onProg) onProg(i, T.length, NM[t]);
       const r = await EN.exportWav(s2); files.push([(i + 1) + '-' + NM[t] + '.wav', new Uint8Array(await r.wav.arrayBuffer())]); midiB = r.midi; }
@@ -5737,7 +5821,7 @@ const STUDIO_ENGINE = (() => {
     R.append(el('h2', {}, 'Korklang'));
     const g = el('div', { class: 'group' });
     g.append(el('label', {}, 'Hele koret', sel_([['', same ? '–' : 'Ulik per stemme'], ...optsP], same ? valOf(same) : '', v => apply(v, [0, 1, 2, 3]))));
-    g.append(el('div', { class: 'kv' }, ...slider('Samstemt ↔ levende', st.tight, 0, 1, .05, (s, v) => { s.tight = v; }, v => v < .25 ? 'samstemt' : v < .6 ? 'kor' : 'levende')));
+    g.append(el('div', { class: 'kv' }, ...slider('Samstemt ↔ levende', st.tight, 0, 1, .05, (s, v) => { s.tight = v; }, v => v < .25 ? 'samstemt' : v < .6 ? 'naturlig' : 'levende')));
     const per = el('details', { open: !same }, el('summary', { class: 'hint', style: 'cursor:pointer' }, 'Velg per stemme'));
     const box = el('div', { style: 'display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;margin-top:10px' });
     ['Sopran', 'Alt', 'Tenor', 'Bass'].forEach((nm, p) => box.append(el('span', { style: 'font-size:14px' }, nm), sel_([['', cur[p] && !valOf(cur[p]) ? 'Egen innstilling' : '–'], ...optsP], valOf(cur[p]), v => apply(v, [p]), 'sm')));
@@ -5745,7 +5829,7 @@ const STUDIO_ENGINE = (() => {
     R.append(el('h2', {}, 'Nivå'));
     const kv = el('div', { class: 'kv group' });
     for (const k of M.TRACKS) { if (!Object.keys(st.clips).some(c => c.startsWith(k + ':')) && k !== 'kor') continue; kv.append(...slider(M.TRACK_NAMES[k], st.mix[k].lvl, 0, 1.5, .01, (x, v) => { x.mix[k].lvl = v; x.mix[k].mute = v === 0; }, v => v === 0 ? 'av' : pct(v))); }
-    R.append(kv, el('p', { class: 'hint' }, 'Hver stemmes klang, miks, rom og ekko, modulatorer og syrefilteret finnes i Pro (Meny → Visning).'));
+    R.append(kv, el('p', { class: 'hint' }, 'Hver stemmes klang, miks, rom og ekko, modulatorer og acidfilteret finnes i Pro (Meny → Visning).'));
   }
 
   // ── posisjon og hva som spiller, tegnet hver skjermoppdatering mens studioet er åpent
@@ -5778,7 +5862,7 @@ const STUDIO_ENGINE = (() => {
     if (view === 'klipp' && w) {
       const x = w.clips[sel.tr], on = x && x.sc === sel.sc;
       const free = performance.now() - pagerT > 4000;
-      if (roll && roll.k === sel.tr + ':' + sel.sc) { const ph = on ? x.barInClip * 16 + w.beat * 4 : null; if (ph !== null && free) roll.follow(ph); if (ph !== roll.last) { roll.last = ph; roll.draw(ph); } }
+      if (roll && roll.k === sel.tr + ':' + sel.sc) { const ph = on ? x.barInClip * 16 + w.beat * 4 : null; if (ph !== null && free && selN < 0) roll.follow(ph); if (ph !== roll.last) { roll.last = ph; roll.draw(ph); } }
       if (grid && on && free && grid.c.len > 16 && Math.floor(x.barInClip) !== page) { page = x.barInClip; render(); return; }
       if (grid) { const s = on ? x.barInClip * 16 + Math.floor(w.beat * 4) : -1; if (s !== grid.last) { if (grid.last >= 0) for (const d of M.DRUMS) { const n = grid.cells[d + grid.last]; if (n) n.classList.remove('ph'); } if (s >= 0) for (const d of M.DRUMS) { const n = grid.cells[d + s]; if (n) n.classList.add('ph'); } grid.last = s; } }
     } else if (view === 'klipp' && roll && roll.last !== null && roll.last !== undefined) { roll.last = null; roll.draw(null); }
@@ -5789,7 +5873,18 @@ const STUDIO_ENGINE = (() => {
     if ($('studio').hidden || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
     else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+    else if (!e.metaKey && !e.ctrlKey && !e.altKey) noteKey(e);
   });
+  // valgt tone i rullen: ⌫/Delete sletter, Esc fjerner valget, ↑↓ endrer tonen, ←→ flytter, shift+←→ endrer lengden
+  function noteKey(e) {
+    if (!roll || !roll.cv.isConnected || !$('stuSheet').hidden || selN < 0) return;
+    const k = roll.k, n0 = st.clips[k] && st.clips[k].notes && st.clips[k].notes[selN]; if (!n0) return;
+    const move = fn => { e.preventDefault(); edit(s => { const x = s.clips[k], n = x.notes[selN]; fn(n, x); x.notes.sort((a, b) => a.s - b.s); if (roll.tr === 'kor') x.notes = M.mono(x.notes, n); selN = x.notes.indexOf(n); }); };
+    if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); const i = selN; selN = -1; edit(s => { s.clips[k].notes.splice(i, 1); }); note('Tonen er slettet. Angre med ⌘Z.'); }
+    else if (e.key === 'Escape') { selN = -1; render(); }
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { move(n => { n.g = clamp(n.g + (e.key === 'ArrowUp' ? 1 : -1), roll.gMin, roll.gMax); }); if (E.ready) previewNote(clip().notes[selN]); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const d = e.key === 'ArrowRight' ? 1 : -1; move((n, x) => { if (e.shiftKey) n.d = clamp(n.d + d, 1, x.len - n.s); else n.s = clamp(n.s + d, 0, x.len - n.d); }); }
+  }
 
   // åpnes i studioet med ?studio=1, eller når det var sist brukt (men ikke når en delt Kor-lenke åpnes)
   if (/[?&]studio(=(1|på|on))?\b/.test(location.search) || (store.get('modus') === 'studio' && !(CORE.linkAtStart || /^#p=/.test(location.hash)))) setMode(true);
