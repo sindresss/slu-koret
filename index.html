@@ -389,9 +389,10 @@
   .studio .mx .sch button, .studio .mx .trh button { font-size: 12px; min-height: 34px; border-radius: 8px; }
   .studio .mx .trh { font-size: 12px; letter-spacing: 0; }
   .studio .dg .st { border: 0; border-radius: 5px; background: var(--f1); }
-  .studio .dg .st.beat { background: rgb(255 255 255 / .1); }
+  /* annethvert slag (fire sekstendedeler) er lysere, så du ser hvor slagene begynner */
+  .studio .dg .st.alt { background: rgb(255 255 255 / .16); }
   .studio .dg .st.x { background: #ff9d3d; } .studio .dg .st.X { background: #ffd23d; } .studio .dg .st.g { background: #6b4720; }
-  .studio .dg .rh { font-size: 12px; letter-spacing: 0; }
+  .studio .dg .rh { font-size: 12px; letter-spacing: 0; line-height: 1.15; }
   .studio .keys2 button, .studio .pads button, .studio .chords button { border: 0; border-radius: 9px; font-size: 13px; min-height: 0; min-width: 0; padding: 0 2px; }
   .studio .chords button { padding: 12px 0; } .studio .pads button { height: 54px; }
   .studio .keys2 button { background: var(--f1); height: 64px; }
@@ -444,6 +445,7 @@
   h1.brand .apps { display: inline-flex; align-items: baseline; }
   h1.brand i { font-style: normal; color: var(--line); margin: 0 .35em 0 .1em; letter-spacing: 0; }
   .top h1.brand button, .studio .top h1.brand button { all: unset; cursor: pointer; font: inherit; letter-spacing: inherit; color: var(--dim); padding: 6px 0 4px; border-bottom: 2px solid transparent; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .top h1.brand button[aria-pressed="false"] { color: #9bb6c4; border-bottom-color: var(--line); }
   .top h1.brand button:hover, .studio .top h1.brand button:hover { color: var(--ink); background: none; }
   .top h1.brand button[aria-pressed="true"], .studio .top h1.brand button[aria-pressed="true"] { color: var(--cyan); border-bottom-color: var(--cyan); cursor: default; }
   .top h1.brand button:focus-visible { outline: 1px solid var(--cyan); outline-offset: 3px; }
@@ -513,7 +515,7 @@
 <main class="wrap">
   <header class="top">
     <h1 class="brand"><span aria-hidden="true">SLU-</span><span class="apps" role="group" aria-label="Velg SLU-koret eller SLU-studio"><button id="modeKor" type="button" aria-pressed="true" aria-label="SLU-koret">KORET</button><i aria-hidden="true">/</i><button id="modeStu" type="button" aria-pressed="false" aria-label="SLU-studio">STUDIO</button></span></h1>
-    <button id="ver" type="button" class="link ver" data-ver="64" title="Last siden på nytt">v64</button>
+    <button id="ver" type="button" class="link ver" data-ver="65" title="Last siden på nytt">v65</button>
   </header>
   <div class="stage">
     <canvas id="stage" aria-label="Fire figurer som 3D-modeller, med røret, tungen, leppene og strupen synlig inni mens de synger. Trykk på en figur for å høre den stemmen alene, dra for å dreie modellene."></canvas>
@@ -5602,16 +5604,16 @@ const STUDIO_ENGINE = (() => {
     if (pages > 1) { const pr = el('div', { class: 'row' }, el('span', { class: 'hint' }, 'Takt')); for (let p = 0; p < pages; p++) pr.append(el('button', { type: 'button', class: 'sm ' + (p === page ? 'on' : 'quiet'), onclick: () => { pagerT = performance.now(); page = p; render(); } }, String(p + 1))); R.append(pr); }
     const g = el('div', { class: 'dg', style: 'grid-template-columns: 58px repeat(16, 1fr)' }), cells = {};
     for (const d of M.DRUMS) {
-      g.append(el('div', { class: 'rh' }, M.DRUM_NAMES[d].replace('Åpen hihat', 'Åpen hh').replace('Skarptromme', 'Skarp').replace('Stortromme', 'Stor')));
+      g.append(el('div', { class: 'rh' }, ({ k: 'Stor', s: 'Skarp', o: 'Åpen hihat' })[d] || M.DRUM_NAMES[d]));
       for (let i = 0; i < 16; i++) {
         const s = page * 16 + i, ch = c.rows[d][s], lk = !!c.st[d + s];
-        const cell = el('div', { class: 'st' + (i % 4 === 0 ? ' beat' : '') + (ch !== '.' ? ' ' + ch : '') + (lk ? ' lk' : ''), 'data-d': d, 'data-s': s, role: 'button', 'aria-label': `${M.DRUM_NAMES[d]} steg ${s + 1}` });
+        const cell = el('div', { class: 'st' + (i % 4 === 0 ? ' beat' : '') + (Math.floor(i / 4) % 2 ? ' alt' : '') + (ch !== '.' ? ' ' + ch : '') + (lk ? ' lk' : ''), 'data-d': d, 'data-s': s, role: 'button', 'aria-label': `${M.DRUM_NAMES[d]} steg ${s + 1}` });
         cells[d + s] = cell; g.append(cell);
       }
     }
-    R.append(g, el('p', { class: 'hint' }, !adv ? 'Trykk for å sette eller fjerne et slag. Dra opp for et sterkt slag, ned for et svakt.' : 'Trykk for å sette eller fjerne et slag. Dra opp for aksent, ned for et svakt slag. Hold for sjanse, runde, gjentakelse, tonehøyde og utklang.'));
+    R.append(g, !adv && !tipsSeen.rediger ? '' : el('p', { class: 'hint' }, !adv ? 'Trykk for å sette eller fjerne et slag. Dra opp for et sterkt slag, ned for et svakt.' : 'Trykk for å sette eller fjerne et slag. Dra opp for aksent, ned for et svakt slag. Hold for sjanse, runde, gjentakelse, tonehøyde og utklang.'));
     let drag = null;
-    const setCell = (d, s, ch) => { const n = cells[d + s]; n.className = 'st' + (s % 4 === 0 ? ' beat' : '') + (ch !== '.' ? ' ' + ch : '') + (c.st[d + s] ? ' lk' : ''); };
+    const setCell = (d, s, ch) => { const n = cells[d + s]; n.className = 'st' + (s % 4 === 0 ? ' beat' : '') + (Math.floor((s % 16) / 4) % 2 ? ' alt' : '') + (ch !== '.' ? ' ' + ch : '') + (c.st[d + s] ? ' lk' : ''); };
     g.onpointerdown = e => { const t = e.target.closest('.st'); if (!t) return; cap(g, e); const d = t.dataset.d, s = +t.dataset.s; drag = { d, s, y0: e.clientY, G: gesture(), moved: false, lp: adv ? setTimeout(() => { if (drag && !drag.moved) { drag = null; openStep(k, d, s); } }, 520) : 0 }; };
     g.onpointermove = e => { if (!drag) return; const dy = e.clientY - drag.y0; if (Math.abs(dy) < 12) return; clearTimeout(drag.lp); drag.moved = true; const ch = dy < 0 ? 'X' : 'g'; drag.G.edit(s2 => { const r = s2.clips[k].rows[drag.d]; s2.clips[k].rows[drag.d] = r.slice(0, drag.s) + ch + r.slice(drag.s + 1); }, { quiet: true }); setCell(drag.d, drag.s, ch); };
     g.onpointerup = g.onpointercancel = e => { if (!drag) return; clearTimeout(drag.lp); const { d, s, moved } = drag; drag.G.end(); drag = null; if (moved || e.type === 'pointercancel') return;
@@ -5656,12 +5658,12 @@ const STUDIO_ENGINE = (() => {
     R.append(keys);
     if (adv) R.append(el('div', { class: 'row' }, btn('Fang det jeg spilte', fang, 'sm', { title: 'Gjør det du sist spilte på tangentene til et korklipp' }), el('span', { class: 'hint' }, 'De siste fire taktene du spilte, blir et korklipp.')));
     if (adv && navigator.requestMIDIAccess) R.append(el('div', { class: 'row' }, el('button', { type: 'button', class: 'sm ' + (midi ? 'on' : 'quiet'), onclick: connectMidi }, midi ? 'MIDI: ' + (midi.names || 'venter på keyboard') : 'Koble til MIDI-keyboard'), el('span', { class: 'hint' }, 'Tangentene synger teksten, hjulet for tonebøy bøyer, modulasjonshjulet former vokalen.')));
-    R.append(el('h2', {}, 'Vokalflaten'), el('p', { class: 'hint' }, 'Hold fingeren på flaten mens koret synger, så synger alle vokalen under fingeren.'));
+    R.append(el('h2', {}, 'Vokalflaten'), el('p', { class: 'hint' }, 'Hold fingeren på en vokal mens koret synger, så synger alle den. Øverst er munnen smal (i, u), nederst åpen (a).'));
     const cv = el('canvas', { class: 'flate', 'aria-label': 'Vokalflate' }); R.append(cv);
     const drawF = (px, py, lab) => { const dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth || 320, H = cv.clientHeight || 190; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
       x.fillStyle = '#060c14'; x.fillRect(0, 0, W, H); x.font = '16px "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace'; x.textAlign = 'center';
       for (const V of M.VOWELS) { const [vx, vy] = EN.VMAP[V]; x.fillStyle = lab === V ? '#ffc857' : '#4fd8ff'; x.fillText(M.VOWEL_TXT[V], 14 + vx * (W - 28), 18 + vy * (H - 30)); }
-      x.fillStyle = '#6c8fa3'; x.font = '9px "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace'; x.textAlign = 'left'; x.fillText('lukket', 4, H - 4); x.textAlign = 'right'; x.fillText('fram ← → bak', W - 4, H - 4);
+      x.fillStyle = '#6c8fa3'; x.font = '9px "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace'; x.textAlign = 'left';
       if (px !== undefined) { x.strokeStyle = '#ffc857'; x.lineWidth = 2; x.beginPath(); x.arc(px, py, 16, 0, 7); x.stroke(); } };
     requestAnimationFrame(() => drawF());
     let fl = null;
@@ -5811,12 +5813,12 @@ const STUDIO_ENGINE = (() => {
   function openMenu() {
     openSheet('Meny', S => {
       S.append(el('div', { class: 'group' },
-        btn('Lag en loop av teksten …', () => openIdea(false), 'primary'),
+        btn('Lag en ny loop av teksten …', () => openIdea(false)),
         btn('Start på nytt med tomt studio', e => { const b = e.currentTarget; if (b.textContent !== 'Trykk igjen for å tømme') { b.textContent = 'Trykk igjen for å tømme'; b.className = 'hot'; return; } hist.push(st); if (E.ready) EN.stop(); restore(M.blank()); sel = { tr: 'kor', sc: 0 }; closeSheet(); view = 'matrise'; render(); note('Studioet er tomt. Legg til et spor, eller angre med ↶.'); })));
       S.append(el('h3', {}, 'Toneart og tempo'), el('div', { class: 'row' },
         el('label', {}, 'Grunntone', sel_(NOTE.map((n, i) => [i, n]), st.root, v => edit(s => { s.root = +v; }), 'sm')),
         el('label', {}, 'Skala', sel_(Object.keys(M.SCALES).map(k => [k, M.SCALE_NAMES[k]]), st.scale, v => edit(s => { s.scale = v; }), 'sm')),
-        btn(st.bpm + ' bpm …', openTempo, 'sm')));
+        btn('Tempo ' + st.bpm + ' bpm …', openTempo, 'sm')));
       S.append(el('h3', {}, 'Lagre og del'), el('div', { class: 'row' },
         btn('Lydfil (WAV)', exportWav, 'sm'),
         CORE.link && /^https?:$/.test(location.protocol) ? btn('Kopier lenke', copyLink, 'sm') : null,
