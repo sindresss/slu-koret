@@ -561,7 +561,7 @@
 <main class="wrap">
   <header class="top">
     <h1 class="brand"><span aria-hidden="true">SLU-</span><span class="apps" role="group" aria-label="Velg SLU-koret eller SLU-studio"><button id="modeKor" type="button" aria-pressed="true" aria-label="SLU-koret">KORET</button><i aria-hidden="true">/</i><button id="modeStu" type="button" aria-pressed="false" aria-label="SLU-studio">STUDIO</button></span></h1>
-    <button id="ver" type="button" class="link ver" data-ver="71" title="Last siden på nytt">v71</button>
+    <button id="ver" type="button" class="link ver" data-ver="72" title="Last siden på nytt">v72</button>
   </header>
   <div class="stage">
     <canvas id="stage" aria-label="Fire figurer som 3D-modeller, med røret, tungen, leppene og strupen synlig inni mens de synger. Trykk på en figur for å høre den stemmen alene, dra for å dreie modellene."></canvas>
@@ -765,7 +765,7 @@
 <section class="studio" id="studio" hidden aria-label="Studio">
   <header class="top">
     <h1 class="brand"><span aria-hidden="true">SLU-</span><span class="apps" role="group" aria-label="Velg SLU-koret eller SLU-studio"><button id="stuKor" type="button" aria-pressed="false" aria-label="SLU-koret">KORET</button><i aria-hidden="true">/</i><button id="stuSelf" type="button" aria-pressed="true" aria-label="SLU-studio">STUDIO</button></span></h1>
-    <button id="stuVer" type="button" class="link ver" title="Last siden på nytt">v71</button>
+    <button id="stuVer" type="button" class="link ver" title="Last siden på nytt">v72</button>
   </header>
   <nav class="stu-views" id="stuViews" role="tablist" aria-label="Visninger"></nav>
   <div id="stuBody"></div>
@@ -2705,7 +2705,7 @@ const STUDIO = (() => {
       push(st) { const j = JSON.stringify(st); if (U[U.length - 1] === j) return; U.push(j); if (U.length > limit) U.shift(); Rd.length = 0; },
       undo(st) { if (!U.length) return null; Rd.push(JSON.stringify(st)); return JSON.parse(U.pop()); },
       redo(st) { if (!Rd.length) return null; U.push(JSON.stringify(st)); return JSON.parse(Rd.pop()); },
-      get canUndo() { return U.length > 0; }, get canRedo() { return Rd.length > 0; }, clear() { U.length = Rd.length = 0; },
+      get canUndo() { return U.length > 0; }, topHas(k, redo) { const A = redo ? Rd : U; return A.length > 0 && A[A.length - 1].includes('"' + k + '":'); }, get canRedo() { return Rd.length > 0; }, clear() { U.length = Rd.length = 0; },
     };
   }
 
@@ -4530,14 +4530,17 @@ if (typeof module !== 'undefined') module.exports = STUDIO_SEQ;
       const p = await unpack(decodeURIComponent(m[1])); if (!p || p.app !== 'slu-koret') throw new Error('ukjent');
       // eget arbeid tas vare på før lenken åpnes, men ikke når det som står der selv kom fra en lenke (da ville det første bli overskrevet)
       const mine = store.get('tekst'); let kept = false;
-      const myStu = studioData(), otherStu = myStu && JSON.stringify(myStu) !== JSON.stringify(p.studio || null);   // også et eget studio tas vare på
-      if (mine && (mine !== p.tekst || otherStu) && !linked) { const L = lib(), B = 'Mitt forrige arbeid'; if (L[B] && L[B].tekst !== mine) { let i = 2; while (L[B + ' ' + i]) i++; L[B + ' ' + i] = L[B]; }   // et eldre «forrige arbeid» flyttes til et ledig navn i stedet for å bli overskrevet
-        L[B] = projGet(); store.set('prosjekter', JSON.stringify(L)); kept = (lib()['Mitt forrige arbeid'] || {}).tekst === mine; }
-      projSet(p); linked = true; store.set('lenket', '1'); drawLib(); showTab('tekst');
+      // også et eget studio tas vare på: når det er ulikt lenkens og ikke bare er studioet fra forrige lenke (fingeravtrykket lagres ved hver lenke)
+      const fp = x => { const j = JSON.stringify(x || null); let h = 5381; for (let i = 0; i < j.length; i++) h = (h * 33 + j.charCodeAt(i)) | 0; return j.length + ':' + h; };
+      const myStu = studioData(), ownStu = !!myStu && fp(myStu) !== fp(p.studio) && fp(myStu) !== store.get('lenketStudio');
+      const ownTxt = !!mine && mine !== p.tekst && !linked;
+      if (ownTxt || ownStu) { const L = lib(), B = 'Mitt forrige arbeid', cur = projGet(); if (L[B] && JSON.stringify(L[B]) !== JSON.stringify(cur)) { let i = 2; while (L[B + ' ' + i]) i++; L[B + ' ' + i] = L[B]; }   // et eldre «forrige arbeid» flyttes til et ledig navn i stedet for å bli overskrevet
+        L[B] = cur; store.set('prosjekter', JSON.stringify(L)); kept = !!lib()[B]; }
+      projSet(p); linked = true; store.set('lenket', '1'); store.set('lenketStudio', p.studio ? fp(studioData()) : '');   // slik studioet faktisk ble lagret drawLib(); showTab('tekst');
       if (!stems) $('bigTxt').textContent = p.navn ? `Hør «${$('projName').value}»` : 'Hør sangen du har fått';
       linkMsg = 'Åpnet et delt prosjekt.' + (stems ? '' : ' Trykk «Spill» for å høre det.') + (kept ? ' Det du holdt på med, ligger som «Mitt forrige arbeid» under «Lagre og del».' : '');   // vises også når lyden er laget
-      status(linkMsg);
-    } catch (e) { status('Lenken kunne ikke leses. Be om en ny lenke.'); }
+      status(linkMsg); dispatchEvent(new CustomEvent('slu-note', { detail: { msg: linkMsg, ok: true } }));   // studioet viser også beskjeden
+    } catch (e) { status('Lenken kunne ikke leses. Be om en ny lenke.'); dispatchEvent(new CustomEvent('slu-note', { detail: { msg: 'Lenken kunne ikke leses. Be om en ny lenke.', ok: false } })); }
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   }
   addEventListener('hashchange', openLink);
@@ -4858,6 +4861,7 @@ const STUDIO_ENGINE = (() => {
       attachVoices(G, node); applyMix(G, E.st);
       node.port.onmessage = e => { if (e.data && e.data.pong) E.wl = e.data; };
       E.ctx = ctx; E.G = G; E.node = node; E.post = m => node.port.postMessage(m);
+      if (E.focus) applyMix(G, E.st);   // «Bare <spor>» gjelder også når lyden er bygget på nytt
       E.D = Dispatch(G, get, E.post);
       E.player = Q.Player(get); E.sched = Q.Sched(get, E.player, { v: E.D.v, d: E.D.d, b: E.D.b, s: E.D.s, bar: (p, tb, len) => { E.D.bar(p, tb); if (E.onBar) E.onBar(p, tb, len); }, end: tb => setTimeout(() => stop(), Math.max(0, (tb - ctx.currentTime) * 1000 + 400)) });
       E.recDest = ctx.createMediaStreamDestination ? ctx.createMediaStreamDestination() : null; if (E.recDest) G.out.connect(E.recDest);
@@ -4896,15 +4900,16 @@ const STUDIO_ENGINE = (() => {
     E.post({ v: tv, ev: co.ev, nz: co.nz, at: now + wait + .003 }); s.busy = now + wait + co.d + (quick ? 0 : .02); s.K = null; s.key = null;
     return wait + co.d;
   }
-  function keyOn(key, midi, vel = .9) {
+  function keyOn(key, midi, vel = .9, pre = false) {   // pre: en kort forsmak fra rullen, som ikke flytter teksten videre eller huskes av Fang
     if (!E.ready) return; E.ctx.resume().catch(() => {});
     let i = E.liveV.findIndex(s => s.key === null); if (i < 0) i = E.liveV[0].since < E.liveV[1].since ? 0 : 1;
     const s = E.liveV[i], now = E.ctx.currentTime, tv = 8 + i, cut = !s.K && s.busy > now, off = (s.K ? liveRelease(i, true) : 0) + .003;
-    const x = liveSyl(), K0 = E.D.kit.syl(x.s, mtof(midi), { amp: vel, glide: .03 }), K = { ...K0, on: squeeze(K0.on, .035) };
+    const syl0 = E.D.syls, x = liveSyl(), K0 = E.D.kit.syl(x.s, mtof(midi), { amp: vel, glide: .03 }), K = { ...K0, on: squeeze(K0.on, .035) };
     const vow = K.vow.map(v => ({ ...v })); const st = E.st; for (const v of vow) if (v.f0 !== undefined) { const V = st.voices[midi >= 60 ? 1 : 2]; v.tense = clamp(.5 + .4 * V.power - .35 * V.breath, .3, .92); v.vib = .02 * V.vib; if (E.D.flate) Object.assign(v, E.D.flate); }
     E.post({ v: tv, ev: [...K.on.ev, ...vow.map(v => ({ ...v, t: v.t + K.on.d }))], nz: K.on.nz, at: now + off, ...(cut ? { clear: true } : {}) });
     Object.assign(s, { key, K, vT: now + off + K.on.d, since: now, midi }); E.held.set(key, i);
     // Fang: det man spiller, huskes med posisjon i takten
+    if (pre) { E.D.syls = syl0; return x.txt; }
     const w = where(); E.fang.push({ beat: w ? w.bar * 4 + w.beat : null, t: now, m: midi, txt: x.txt, fi: x.fi }); if (E.fang.length > 128) E.fang.shift();
     return x.txt;
   }
@@ -4983,9 +4988,9 @@ const STUDIO_ENGINE = (() => {
     const c1 = E.ctx.currentTime; E.ctx.resume().catch(() => {});
     setTimeout(async () => {
       if (!E.ready || E.ctx.currentTime > c1 + .2) return;
-      const was = E.playing, scene = E.player.scene; stop();
+      const was = E.playing, scene = E.player.scene, hold = E.player.hold; stop();
       try { E.tick.terminate(); E.node.disconnect(); await E.ctx.close(); } catch (e) {}
-      E.ready = false; E.D.kill(); await init(E.st); if (was) { if (scene >= 0) E.player.launchScene(scene); play(); }
+      E.ready = false; E.D.kill(); await init(E.st); E.player.hold = hold; if (was) { if (scene >= 0) E.player.launchScene(scene); play(); }
       if (E.onState) E.onState('gjenopprettet');
     }, 900);
   });
@@ -5030,8 +5035,11 @@ const STUDIO_ENGINE = (() => {
   // et dra eller en skyver blir ett angresteg: første endring lagrer øyeblikksbildet, resten slås sammen
   const gesture = () => { let started = false; return { edit(fn, o = {}) { edit(fn, { ...o, merge: started }); started = true; }, end() { started = false; } }; };
   function restore(p) { const old = st; st = M.validate(p); EN.setState(st); if (E.ready) for (let v = 0; v < 4; v++) if (old.voices[v].size !== st.voices[v].size) EN.swapVoice(st, v); save(); fixSel(); render(); }
-  const undo = () => { const p = hist.undo(st); if (p) { restore(p); note(''); } else note('Ingenting å angre.'); };
-  const redo = () => { const p = hist.redo(st); if (p) { restore(p); note(''); } };
+  // et angresteg kan også ha med teksten koret synger (når en prosjektfil byttet den ut): da settes teksten tilbake samtidig
+  const withTxt = redo => hist.topHas('_txt', redo) && CORE.text ? { ...st, _txt: CORE.text() } : st;
+  const applyTxt = p => { if (typeof p._txt !== 'string') return false; const t = p._txt; delete p._txt; if (CORE.setText && CORE.text && t !== CORE.text()) { CORE.setText(t); txtCache = null; return true; } return false; };
+  const undo = () => { const p = hist.undo(withTxt(false)); if (p) { const t = applyTxt(p); restore(p); note(t ? 'Teksten er også satt tilbake.' : ''); } else note('Ingenting å angre.'); };
+  const redo = () => { const p = hist.redo(withTxt(true)); if (p) { const t = applyTxt(p); restore(p); note(t ? 'Teksten er også byttet igjen.' : ''); } };
   const clip = (tr = sel.tr, sc = sel.sc) => st.clips[tr + ':' + sc];
   function fixSel() { sel.sc = clamp(sel.sc, 0, st.scenes.length - 1); const c = clip(); if (!c || !c.notes || selN >= c.notes.length) selN = -1; }
   // beskjeder vises kort over transportlinjen og forsvinner av seg selv
@@ -5077,6 +5085,8 @@ const STUDIO_ENGINE = (() => {
   const wake = () => { if (E.ready && E.ctx.state !== 'running') E.ctx.resume().catch(() => {}); };   // WebKit godtar touch som brukerhandling først ved slipp
   for (const t of ['pointerdown', 'pointerup', 'touchend']) $('studio').addEventListener(t, wake, true);
   $('modeKor').onclick = () => setMode(false); $('modeStu').onclick = () => setMode(true); $('stuKor').onclick = () => setMode(false); $('stuSelf').onclick = () => {};
+  addEventListener('slu-note', e => { const d = e.detail || {}; if (!d.ok) linkWait = false; if ($('studio').hidden) return; note(d.msg || '');
+    if (!d.ok && st && !Object.keys(st.clips).length && $('stuSheet').hidden) openIdea(true); });
   addEventListener('slu-studio-load', () => { linkWait = false; if ($('stuSheet').classList.contains('welcome')) closeSheet(); st = loadSt(); hist.clear(); if (st && E.ready) { EN.stop(); EN.setState(st); for (let v = 0; v < 4; v++) EN.swapVoice(st, v); } if (!$('studio').hidden) render(); });
 
   // ── visningene
@@ -5094,6 +5104,7 @@ const STUDIO_ENGINE = (() => {
     const nav = $('stuViews'); nav.textContent = '';
     for (const [k, t] of VIEWS) nav.append(el('button', { type: 'button', role: 'tab', 'aria-selected': String(view === k), onclick: () => { view = k; store.set('studio-visning', k); render(); } }, t));
     if (!MAAL.isConnected) { MAAL.hidden = true; $('studio').append(MAAL); }
+    if (dropHeld) { dropHeld(); dropHeld = null; }   // det fingeren holder i Spill, slippes før knappene fjernes (ellers kommer slippet aldri fram)
     const body = $('stuBody'); body.textContent = ''; roll = null; grid = null; playKeys = null;
     if (listenOn && view !== 'klipp') { listenOn = false; if (E.ready) EN.listen(null); }
     // i Rediger gjentas delen du står på, så du hører det du ser. Bytter du del mens det spiller, følger avspillingen med fra neste takt
@@ -5219,7 +5230,9 @@ const STUDIO_ENGINE = (() => {
   //    huskes), et trykk på raden åpner det. Et tomt spor får et forslag som låter, og høres med en gang.
   const newPart = s => ({ name: 'Del ' + (s.scenes.length + 1), bars: 4, rep: 1, next: 'loop', ch: s.scenes[s.scenes.length - 1].ch.slice(), auto: {} });
   function partSub(i) { const n = M.TRACKS.filter(t => st.clips[t + ':' + i] && !st.clips[t + ':' + i].off).length; return n ? `${n} spor · ${takter(st.scenes[i].bars)}` : 'Tom'; }
-  function pickPart(i) { sel.sc = i; selN = -1; followSc = i; if (E.ready && E.playing) E.player.launchScene(i); render(); }
+  // et trykk på en del spiller den, også når ingenting spiller ennå (slik tipsene sier). En ny, tom del velges bare.
+  function pickPart(i, start = true) { sel.sc = i; selN = -1; followSc = i; if (E.ready && E.playing) E.player.launchScene(i); else if (start && !emptyPart(i)) ensure().then(() => { if (!E.playing && sel.sc === i) { E.player.launchScene(i); EN.play(); render(); } }).catch(() => {}); render(); }
+  const emptyPart = i => !M.TRACKS.some(t => st.clips[t + ':' + i]);
   function openEditor(tr, sc) { sel = { tr, sc }; selN = -1; page = 0; view = 'klipp'; store.set('studio-visning', view); render(); scrollTo(0, 0); }
   function addTrack(tr, sc) {
     edit(s => { s.clips[tr + ':' + sc] = starterClip(tr, sc); });
@@ -5277,7 +5290,7 @@ const STUDIO_ENGINE = (() => {
     const parts = el('div', { class: 'parts' });
     st.scenes.forEach((S, i) => parts.append(el('button', { type: 'button', class: 'part' + (i === sel.sc ? ' sel' : ''), 'data-sc': i, 'aria-pressed': String(i === sel.sc), onclick: () => pickPart(i) },
       el('b', {}, S.name), el('span', {}, partSub(i)), el('i', { class: 'prog' }))));
-    if (st.scenes.length < M.NSC) parts.append(el('button', { type: 'button', class: 'part add', 'aria-label': 'Ny del', onclick: () => { edit(s => s.scenes.push(newPart(s))); pickPart(st.scenes.length - 1); } }, '+ Ny del'));
+    if (st.scenes.length < M.NSC) parts.append(el('button', { type: 'button', class: 'part add', 'aria-label': 'Ny del', onclick: () => { edit(s => s.scenes.push(newPart(s))); pickPart(st.scenes.length - 1, false); } }, '+ Ny del'));
     R.append(parts);
     if (!empty && st.scenes.length > 1) R.append(el('div', { class: 'row' }, btn('▶\uFE0E  Spill hele låta fra start', () => ensure().then(() => { if (E.playing) EN.stop(); sel.sc = 0; E.player.launchScene(0); EN.play(); render(); }), 'quiet sm'),
       el('span', { class: 'hint' }, 'Delene kommer etter hverandre slik «Deretter» i hver del sier.')));
@@ -5375,7 +5388,7 @@ const STUDIO_ENGINE = (() => {
         }
         Sh.append(el('div', { class: 'row' },
           st.scenes.length < M.NSC ? btn('Dupliser delen', () => { edit(s => { const n = s.scenes.length; s.scenes.push({ ...JSON.parse(JSON.stringify(s.scenes[i])), name: s.scenes[i].name + ' 2' }); for (const t of M.TRACKS) if (s.clips[t + ':' + i]) s.clips[t + ':' + n] = JSON.parse(JSON.stringify(s.clips[t + ':' + i])); }); closeSheet(); }, 'quiet sm') : null,
-          st.scenes.length > 1 ? btn('Slett delen', e => { const b = e.currentTarget; if (b.textContent !== 'Sikker?') { b.textContent = 'Sikker?'; return; } if (E.ready && E.playing) { EN.stop(); drawBar(); } edit(s => { s.scenes.splice(i, 1); const C = {}; for (const [k, c] of Object.entries(s.clips)) { const [t, x] = k.split(':'); const n = +x; if (n === i) continue; C[t + ':' + (n > i ? n - 1 : n)] = c; } s.clips = C; s.song = s.song.filter(e => e.sc !== i).map(e => ({ ...e, sc: e.sc > i ? e.sc - 1 : e.sc })); }); closeSheet(); }, 'quiet sm') : null));
+          st.scenes.length > 1 ? btn('Slett delen', e => { const b = e.currentTarget; if (b.textContent !== 'Sikker?') { b.textContent = 'Sikker?'; return; } if (E.ready && E.playing) { EN.stop(); drawBar(); } edit(s => { s.scenes.splice(i, 1); const C = {}; for (const [k, c] of Object.entries(s.clips)) { const [t, x] = k.split(':'); const n = +x; if (n === i) continue; C[t + ':' + (n > i ? n - 1 : n)] = c; } s.clips = C; s.song = s.song.filter(e => e.sc !== i).map(e => ({ ...e, sc: e.sc > i ? e.sc - 1 : e.sc })); if (sel.sc > i) sel.sc--; }); closeSheet(); }, 'quiet sm') : null));
       };
       draw();
     });
@@ -5383,7 +5396,7 @@ const STUDIO_ENGINE = (() => {
   }
 
   // ── klipp
-  let roll = null, grid = null, playKeys = null, listenOn = false, openOpts = false, pagerT = 0;
+  let roll = null, grid = null, playKeys = null, dropHeld = null, listenOn = false, openOpts = false, pagerT = 0;
   const HARM_OPTS = [['akkord', 'Melodi over klang'], ['firstemt', 'Firstemt, alle synger ordene'], ['unison', 'Unison, alle synger melodien'], ['terts', 'To stemmer i terts']];
   const lineName = (i, l) => { const L = CORE.lines ? CORE.lines() : null, t = L && L[i] && L[i].text ? L[i].text : l.map(x => x.txt).join(' '); return t.length > 22 ? t.slice(0, 21) + '…' : t; };
   function vClip(R) {
@@ -5392,12 +5405,14 @@ const STUDIO_ENGINE = (() => {
     const go = d => { sel.sc = (sel.sc + d + st.scenes.length) % st.scenes.length; selN = -1; page = 0; render(); };
     head.append(seg, el('div', { class: 'nav' }, st.scenes.length > 1 ? btn('‹', () => go(-1), '', { 'aria-label': 'Forrige del' }) : null, el('b', {}, st.scenes[sel.sc].name), st.scenes.length > 1 ? btn('›', () => go(1), '', { 'aria-label': 'Neste del' }) : null));
     // hør bare sporet du redigerer (midlertidig: lagres ikke, påvirker ikke lydfilen, slås av når du går ut av Rediger)
+    if (listenOn && !clip()) { listenOn = false; if (E.ready) EN.listen(null); }   // et tomt spor alene ville gjort alt stille
     const lis = v => { listenOn = v; if (E.ready) EN.listen(v ? sel.tr : null); render(); };
     head.append(el('div', { class: 'listen' }, el('span', {}, 'Hør'), el('div', { class: 'seg', role: 'group', 'aria-label': 'Hva du hører' },
       el('button', { type: 'button', class: listenOn ? '' : 'on', 'aria-pressed': String(!listenOn), onclick: () => lis(false) }, 'Alt'),
       el('button', { type: 'button', class: listenOn ? 'on' : '', 'aria-pressed': String(listenOn), onclick: () => lis(true) }, 'Bare ' + M.TRACK_NAMES[sel.tr].toLowerCase().replace(/^acid$/, 'Acid')))),
-      el('p', { class: 'hint listen-note' }, `Mens du er her, gjentas «${st.scenes[sel.sc].name}» når du spiller.`));
+      el('p', { class: 'hint listen-note' }, E.ready && E.player.song ? 'Sangen spilles fra start til slutt. Stopp og spill igjen for å gjenta bare denne delen.' : `Mens du er her, gjentas «${st.scenes[sel.sc].name}» når du spiller.`));
     if (E.ready && listenOn && E.focus !== sel.tr) EN.listen(sel.tr);
+    if (!clip()) head.querySelector('.listen').hidden = true;
     R.append(head);
     const c = clip(), nm = M.TRACK_NAMES[sel.tr];
     if (!c) {
@@ -5409,7 +5424,7 @@ const STUDIO_ENGINE = (() => {
     }
     const k = sel.tr + ':' + sel.sc, after = [];
     R.append(tip('rediger', 'Slik endrer du', [
-      sel.tr === 'tr' ? 'Trykk i rutenettet for å sette eller fjerne et slag. Dra opp for et sterkt slag, ned for et svakt.' : sel.tr === 'kor' ? 'Hver blokk er ett ord eller én stavelse av teksten. Jo høyere opp, jo lysere synger koret.' : 'Hver blokk er en tone. Jo høyere opp, jo lysere.',
+      sel.tr === 'tr' ? 'Trykk i rutenettet for å sette eller fjerne et slag. Dra et slag opp for å gjøre det sterkt, ned for svakt.' : sel.tr === 'kor' ? 'Hver blokk er ett ord eller én stavelse av teksten. Jo høyere opp, jo lysere synger koret.' : 'Hver blokk er en tone. Jo høyere opp, jo lysere.',
       sel.tr === 'tr' ? 'Hver rad er en tromme. Hver kolonne er en sekstendedel; fire kolonner er ett slag.' : 'Trykk i en tom rute for å sette en tone. Dra en blokk for å flytte den, dra i høyre kant for å gjøre den lengre. To raske trykk fjerner den.',
       'Angre med pilen nederst til venstre' + (TOUCH ? '' : ' eller ' + KEY.undo) + '. Det du endrer, høres med en gang mens loopen spiller.' + (sel.tr !== 'tr' && matchMedia('(pointer: fine)').matches ? ' På tastaturet: ' + KEY.del + ' sletter den valgte tonen, piltastene flytter den, Esc slipper den, ' + KEY.undo + ' angrer.' : '')]));
     if (!adv) {
@@ -5650,9 +5665,10 @@ const STUDIO_ENGINE = (() => {
     requestAnimationFrame(() => { size(); draw(); });
   }
   // en kort forsmak på tonen når den settes eller flyttes (bass og syre som synth, kor som én stavelse)
+  let preN = 0;
   function previewNote(n) {
     if (E.playing) return; const tr = sel.tr, c = clip(), ctx = E.ctx, t = ctx.currentTime + .02;
-    if (tr === 'kor') { const m = Q.degMidi(st, n.g, Q.korTonic(st)); EN.keyOn('pre', m, .7); setTimeout(() => EN.keyOff('pre'), 260); return; }
+    if (tr === 'kor') { const m = Q.degMidi(st, n.g, Q.korTonic(st)); const key = 'pre' + (++preN); EN.keyOn(key, m, .7, true); setTimeout(() => EN.keyOff(key), 260); return; }   // egen nøkkel per forsmak, så ingen blir hengende
     const S = st.scenes[sel.sc], ch = Q.chordInfo(st, S.ch[Math.floor(n.s / 16) % S.ch.length]), g = n.g + (c.fol ? ch.d - 1 : 0), m = Q.bassTonic(st) + (tr === 'sy' ? 12 : 0) + 12 * (c.oct || 0) + Q.semi(Q.harmScale(st), g);
     E.D[tr === 'ba' ? 'b' : 's']({ dur: .18, m, acc: n.acc, sl: 0 }, t);
   }
@@ -5700,12 +5716,18 @@ const STUDIO_ENGINE = (() => {
         cells[d + s] = cell; g.append(cell);
       }
     }
-    R.append(g, !adv && !tipsSeen.rediger ? '' : el('p', { class: 'hint' }, !adv ? 'Trykk for å sette eller fjerne et slag. Dra opp for et sterkt slag, ned for et svakt.' : 'Trykk for å sette eller fjerne et slag. Dra opp for aksent, ned for et svakt slag. Hold for sjanse, runde, gjentakelse, tonehøyde og utklang.'));
+    R.append(g, !adv && !tipsSeen.rediger ? '' : el('p', { class: 'hint' }, !adv ? 'Trykk for å sette eller fjerne et slag. Dra et slag opp for å gjøre det sterkt, ned for svakt.' : 'Trykk for å sette eller fjerne et slag. Dra et slag opp for aksent, ned for svakt. Hold for sjanse, runde, gjentakelse, tonehøyde og utklang.'));
     let drag = null;
     const setCell = (d, s, ch) => { const n = cells[d + s]; n.className = 'st' + (s % 4 === 0 ? ' beat' : '') + (Math.floor((s % 16) / 4) % 2 ? ' alt' : '') + (ch !== '.' ? ' ' + ch : '') + (c.st[d + s] ? ' lk' : ''); };
-    g.onpointerdown = e => { const t = e.target.closest('.st'); if (!t) return; cap(g, e); const d = t.dataset.d, s = +t.dataset.s; drag = { d, s, y0: e.clientY, G: gesture(), moved: false, lp: adv ? setTimeout(() => { if (drag && !drag.moved) { drag = null; openStep(k, d, s); } }, 520) : 0 }; };
-    g.onpointermove = e => { if (!drag) return; const dy = e.clientY - drag.y0; if (Math.abs(dy) < 12) return; clearTimeout(drag.lp); drag.moved = true; const ch = dy < 0 ? 'X' : 'g'; drag.G.edit(s2 => { const r = s2.clips[k].rows[drag.d]; s2.clips[k].rows[drag.d] = r.slice(0, drag.s) + ch + r.slice(drag.s + 1); }, { quiet: true }); setCell(drag.d, drag.s, ch); };
-    g.onpointerup = g.onpointercancel = e => { if (!drag) return; clearTimeout(drag.lp); const { d, s, moved } = drag; drag.G.end(); drag = null; if (moved || e.type === 'pointercancel') return;
+    // på mobil: et sveip som starter på en tom rute, ruller siden (som i noterullen). Et satt slag kan dras opp eller ned.
+    g.onpointerdown = e => { const t = e.target.closest('.st'); if (!t) return; cap(g, e); const d = t.dataset.d, s = +t.dataset.s; drag = { d, s, y0: e.clientY, x0: e.clientX, sy: scrollY, ly: e.clientY, lt: e.timeStamp, v: 0, roll: e.pointerType === 'touch' && clip().rows[d][s] === '.', scroll: false, G: gesture(), moved: false, lp: adv ? setTimeout(() => { if (drag && !drag.moved) { drag = null; openStep(k, d, s); } }, 520) : 0 }; };
+    g.onpointermove = e => { if (!drag) return; const dy = e.clientY - drag.y0;
+      if (drag.roll) { if (!drag.scroll && Math.hypot(e.clientX - drag.x0, dy) > 8) { drag.scroll = true; clearTimeout(drag.lp); }
+        if (drag.scroll) { scrollTo(0, drag.sy - dy); const dt = e.timeStamp - drag.lt; if (dt > 0) drag.v = .7 * drag.v + .3 * (-(e.clientY - drag.ly) / dt); drag.ly = e.clientY; drag.lt = e.timeStamp; } return; }
+      if (Math.abs(dy) < 12) return; clearTimeout(drag.lp); drag.moved = true; const ch = dy < 0 ? 'X' : 'g'; drag.G.edit(s2 => { const r = s2.clips[k].rows[drag.d]; s2.clips[k].rows[drag.d] = r.slice(0, drag.s) + ch + r.slice(drag.s + 1); }, { quiet: true }); setCell(drag.d, drag.s, ch); };
+    g.onpointerup = g.onpointercancel = e => { if (!drag) return; clearTimeout(drag.lp); const { d, s, moved, scroll, v } = drag; drag.G.end(); drag = null;
+      if (scroll) { if (e.type === 'pointerup' && Math.abs(v) > .1) { let w = v; const step = () => { if (Math.abs(w) < .02 || drag) return; scrollBy(0, w * 16); w *= .94; requestAnimationFrame(step); }; requestAnimationFrame(step); } return; }
+      if (moved || e.type === 'pointercancel') return;
       edit(s2 => { const r = s2.clips[k].rows[d]; s2.clips[k].rows[d] = r.slice(0, s) + (r[s] === '.' ? 'x' : '.') + r.slice(s + 1); }, { quiet: true }); setCell(d, s, clip().rows[d][s]);
       if (clip().rows[d][s] !== '.' && E.ready && !E.playing) E.D.d({ i: d, vel: .8, pt: 0, dk: 1 }, E.ctx.currentTime + .01); };
     grid = { cells, k, c };
@@ -5740,7 +5762,8 @@ const STUDIO_ENGINE = (() => {
       el('p', { class: 'syl', id: 'stuSyl' }, 'Trykk på en tangent, så ser du stavelsen her.'));
     const keys = el('div', { class: 'keys2' }), act = new Map(), KB = ['QWERTYUI', 'ASDFGHJK'];
     [[n7, 2 * n7], [0, n7]].forEach((row, ri) => { for (let g = row[0]; g < row[0] + 8; g++) { const m = tonic + Q.semi(sc, g); keys.append(el('button', { type: 'button', class: g % n7 === 0 ? 'root' : '', 'data-m': m, 'data-kb': 'Key' + KB[ri][g - row[0]] }, nn(m), TOUCH ? null : el('small', { class: 'kb' }, KB[ri][g - row[0]]))); } });
-    playKeys = { keys, down: (b, key, vel) => { ensure().then(() => { const t = EN.keyOn(key, +b.dataset.m, vel); const s = $('stuSyl'); if (s && t) s.textContent = '«' + t + '»'; }); b.classList.add('dn'); }, up: (b, key) => { b.classList.remove('dn'); if (E.ready) EN.keyOff(key); } };
+    let gone = false;
+    playKeys = { keys, down: (b, key, vel) => { ensure().then(() => { if (gone && !key.startsWith('kb')) return; const t = EN.keyOn(key, +b.dataset.m, vel); const s = $('stuSyl'); if (s && t) s.textContent = '«' + t + '»'; }); b.classList.add('dn'); }, up: (b, key) => { b.classList.remove('dn'); if (E.ready) EN.keyOff(key); } };
     keys.onpointerdown = e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); cap(keys, e); const r = b.getBoundingClientRect(), vel = clamp(1 - (e.clientY - r.top) / r.height * .65, .35, 1), key = 'k' + e.pointerId;
       playKeys.down(b, key, vel); act.set(e.pointerId, { b, x0: e.clientX, y0: e.clientY, key, v: -1, bent: false }); };
     // bøy og vokalskifte bare i Pro, og først etter en tydelig bevegelse, så en skjelvende finger eller mus ikke endrer lyden
@@ -5766,6 +5789,7 @@ const STUDIO_ENGINE = (() => {
     cv.onpointerdown = e => { cap(cv, e); fl = e.pointerId; ensure().then(() => { flMove(e); if (!E.playing && !E.held.size) note('Flaten former koret som synger. Start loopen med ▶ eller hold en tangent, så hører du det.'); }); };
     cv.onpointermove = e => { if (fl === e.pointerId && E.ready) flMove(e); };
     cv.onpointerup = cv.onpointercancel = e => { if (fl !== e.pointerId) return; fl = null; EN.flate(null); drawF(); };
+    dropHeld = () => { gone = true; for (const a of act.values()) if (E.ready) EN.keyOff(a.key); act.clear(); if (fl !== null) { fl = null; if (E.ready) EN.flate(null); } };
     if (!adv) return;
     R.append(el('h2', {}, 'Punch-in'), el('p', { class: 'hint' }, 'Virker bare mens du holder.'));
     const pads = el('div', { class: 'pads' });
@@ -5782,7 +5806,9 @@ const STUDIO_ENGINE = (() => {
     ch.onpointerup = ch.onpointercancel = e => { const b = cd.get(e.pointerId); if (!b) return; cd.delete(e.pointerId); b.classList.remove('dn'); if (!cd.size && E.ready) E.player.chordOv = null; };
     R.append(er, ch);
     const fill = el('button', { type: 'button', class: 'quiet', style: 'width:100%' }, 'Hold for FILL');
-    fill.onpointerdown = () => { ensure().then(() => { E.player.fill = true; }); fill.className = 'on'; }; fill.onpointerup = fill.onpointercancel = fill.onpointerleave = () => { if (E.ready) E.player.fill = false; fill.className = 'quiet'; };
+    const base = dropHeld; dropHeld = () => { base();
+      for (const b of pd.values()) EN.pad(b.dataset.p, false); pd.clear(); if (cd.size && E.ready) E.player.chordOv = null; cd.clear(); if (E.ready) E.player.fill = false; };
+    fill.onpointerdown = () => { ensure().then(() => { if (!gone) E.player.fill = true; }); fill.className = 'on'; }; fill.onpointerup = fill.onpointercancel = fill.onpointerleave = () => { if (E.ready) E.player.fill = false; fill.className = 'quiet'; };
     R.append(el('p', { class: 'hint' }, 'Toner og slag merket «bare FILL» spilles mens du holder.'), fill);
     R.append(el('h2', {}, 'Morfing A ↔ B'), el('p', { class: 'hint' }, 'Lagre to klanger (stemmer, miks, acid, pumping), og gli mellom dem.'));
     R.append(el('div', { class: 'row' }, btn('Lagre A', () => edit(s => { const sn = M.snap(s); s.morph = s.morph ? { ...s.morph, A: sn } : { A: sn, B: sn, x: 0 }; }), 'quiet sm'), btn('Lagre B', () => edit(s => { const sn = M.snap(s); s.morph = s.morph ? { ...s.morph, B: sn } : { A: sn, B: sn, x: 1 }; }), 'quiet sm')));
@@ -5880,7 +5906,8 @@ const STUDIO_ENGINE = (() => {
       }) }, jam ? 'Stopp innspillingen' : 'Spill inn jammen')));
     R.append(el('p', { class: 'hint' }, 'Lydfil, lenke, MIDI, stems og prosjektfil finner du under pilen øverst til høyre. De lages av sangen, eller av alle delene etter hverandre hvis sangen er tom.'));
   }
-  const fileName = ext => (CORE.projName && CORE.projName() ? CORE.projName().replace(/[^\wæøåÆØÅ -]+/g, '').trim().replace(/\s+/g, '-') : 'slu-studio') + '.' + ext;
+  const slug = t => String(t || '').replace(/[^\p{L}\p{N} -]+/gu, ' ').trim().replace(/\s+/g, '-');   // bokstaver og tall fra alle språk; resten blir bindestrek
+  const fileName = ext => (slug(CORE.projName && CORE.projName()) || 'slu-studio') + '.' + ext;
   async function saveAs(name, blob, what) { try { await CORE.saveFile(name, blob); note(`Lagret ${what}.`); } catch (e) { note(e && e.code === 'declined' ? 'Lagring avbrutt.' : 'Kunne ikke lagre filen her.'); } }
   async function makeWav() { if (!Object.keys(st.clips).length) throw new Error('tom'); note('Regner ut lyden …'); const r = await EN.exportWav(st, { onStart: d => note(`Regner ut ${Math.round(d)} s lyd …`) }); return [fileName('wav'), r.wav, 'lydfilen']; }
   // ett lydspor per spor (kor, trommer, bass, syre) pluss MIDI, i én zip-fil
@@ -5892,11 +5919,11 @@ const STUDIO_ENGINE = (() => {
     if (midiB) files.push(['noter.mid', midiB instanceof Uint8Array ? midiB : new Uint8Array(midiB.buffer || midiB)]);
     return new Blob([M.zip(files)], { type: 'application/zip' });
   }
-  async function makePartWav(sc) { if (!M.TRACKS.some(t => st.clips[t + ':' + sc])) throw new Error('tom'); const S = st.scenes[sc], s2 = { ...st, song: [{ sc, n: Math.max(1, S.rep || 1) }] }; note('Regner ut lyden …'); const r = await EN.exportWav(s2); return [fileName('wav').replace(/\.wav$/, '-' + (S.name.toLowerCase().replace(/[^\wæøå]+/g, '-').replace(/^-|-$/g, '') || 'del') + '.wav'), r.wav, 'lydfilen av «' + S.name + '»']; }
+  async function makePartWav(sc) { if (!M.TRACKS.some(t => st.clips[t + ':' + sc])) throw new Error('tom'); const S = st.scenes[sc], s2 = { ...st, song: [{ sc, n: Math.max(1, S.rep || 1) }] }; note('Regner ut lyden …'); const r = await EN.exportWav(s2); return [fileName('wav').replace(/\.wav$/, '-' + (slug(S.name.toLowerCase()) || 'del') + '.wav'), r.wav, 'lydfilen av «' + S.name + '»']; }
   async function makeStems() { const z = await stemsZip((i, n, nm) => note(`Regner ut spor ${i + 1} av ${n} (${nm}) …`)); return [fileName('stems.zip'), z, `stems (${(z.size / 1e6).toFixed(1)} MB)`]; }
   async function makeMidi() { const R = Q.render(st); if (!R.ev.length) throw new Error('tom'); return [fileName('mid'), new Blob([Q.midiFile(st, Q.timed(st, R))], { type: 'audio/midi' }), 'MIDI-filen']; }
   async function makeProj() { const p = { app: 'slu-koret', kind: 'studio', v: 1, tekst: (CORE.lines ? CORE.lines() : []).map(l => l.text).join('\n'), studio: st }; return [fileName('sluproj.json'), new Blob([JSON.stringify(p)], { type: 'application/json' }), 'prosjektfilen']; }
-  async function importProj(f) { if (!f) return; try { const p = JSON.parse(await f.text()), s = p.studio || p; if (!s || !Array.isArray(s.scenes)) throw 0; hist.push(st); const tx = typeof p.tekst === 'string' && p.tekst.trim() && CORE.setText && CORE.text && p.tekst !== CORE.text(); if (tx) { CORE.setText(p.tekst.slice(0, 20000)); txtCache = null; } restore(s); note(tx ? 'Åpnet prosjektfilen, med teksten. Teksten du hadde før, er byttet ut.' : 'Åpnet prosjektfilen.'); } catch (e) { note('Filen kunne ikke leses som et studioprosjekt.'); } }
+  async function importProj(f) { if (!f) return; try { const p = JSON.parse(await f.text()), s = p.studio || p; if (!s || !Array.isArray(s.scenes)) throw 0; const tx = typeof p.tekst === 'string' && p.tekst.trim() && CORE.setText && CORE.text && p.tekst !== CORE.text(); hist.push(tx ? { ...st, _txt: CORE.text() } : st); if (tx) { CORE.setText(p.tekst.slice(0, 20000)); txtCache = null; } restore(s); note(tx ? 'Åpnet prosjektfilen, med teksten. Angre med pilen for å få tilbake det du hadde, også teksten.' : 'Åpnet prosjektfilen.'); } catch (e) { note('Filen kunne ikke leses som et studioprosjekt.'); } }
 
   // ── menyen: ny idé, start på nytt, toneart, lagre og del, visning, måling
   function openMenu() {
@@ -6026,7 +6053,7 @@ const STUDIO_ENGINE = (() => {
     if ($('studio').hidden) return;
     if (e.key === 'Escape' && !$('stuSheet').hidden && !sheetLock) { e.preventDefault(); closeSheet(); return; }
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) togglePlay(); }
     else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
     else if (e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }   // Windows: Ctrl+Y gjør om
     else if (!e.metaKey && !e.ctrlKey && !e.altKey && !playKey(e, true)) noteKey(e);
