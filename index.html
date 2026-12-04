@@ -390,7 +390,7 @@
   .studio #stuPlay.pulse { border-radius: 50%; }
   .studio .trow button.add.pulse { background: rgb(255 255 255 / .06); padding: 8px 12px; }
   @media (prefers-reduced-motion: reduce) { .studio .pulse { animation: none; box-shadow: 0 0 0 3px rgb(79 216 255 / .35); } }
-  .studio .hint.how { margin: -2px 0 0; text-align: center; font-size: 13px; }
+  .studio .hint.howto { margin: -2px 0 0; text-align: center; font-size: 13px; }
   .studio button.sw { width: 51px; height: 31px; min-height: 0; padding: 0; border-radius: 16px; background: rgb(255 255 255 / .16); position: relative; flex: none; transition: background .2s; }
   .studio button.sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .4); transition: transform .2s; }
   .studio button.sw[aria-checked="true"] { background: var(--phos); }
@@ -575,7 +575,7 @@
 <main class="wrap">
   <header class="top">
     <h1 class="brand"><span aria-hidden="true">SLU-</span><span class="apps" role="group" aria-label="Velg SLU-koret eller SLU-studio"><button id="modeKor" type="button" aria-pressed="true" aria-label="SLU-koret">KORET</button><i aria-hidden="true">/</i><button id="modeStu" type="button" aria-pressed="false" aria-label="SLU-studio">STUDIO</button></span></h1>
-    <button id="ver" type="button" class="link ver" data-ver="74" title="Last siden på nytt">v74</button>
+    <button id="ver" type="button" class="link ver" data-ver="75" title="Last siden på nytt">v75</button>
   </header>
   <div class="stage">
     <canvas id="stage" aria-label="Fire figurer som 3D-modeller, med røret, tungen, leppene og strupen synlig inni mens de synger. Trykk på en figur for å høre den stemmen alene, dra for å dreie modellene."></canvas>
@@ -779,7 +779,7 @@
 <section class="studio" id="studio" hidden aria-label="Studio">
   <header class="top">
     <h1 class="brand"><span aria-hidden="true">SLU-</span><span class="apps" role="group" aria-label="Velg SLU-koret eller SLU-studio"><button id="stuKor" type="button" aria-pressed="false" aria-label="SLU-koret">KORET</button><i aria-hidden="true">/</i><button id="stuSelf" type="button" aria-pressed="true" aria-label="SLU-studio">STUDIO</button></span></h1>
-    <button id="stuVer" type="button" class="link ver" title="Last siden på nytt">v74</button>
+    <button id="stuVer" type="button" class="link ver" title="Last siden på nytt">v75</button>
   </header>
   <nav class="stu-views" id="stuViews" role="tablist" aria-label="Visninger"></nav>
   <div id="stuBody"></div>
@@ -5479,14 +5479,14 @@ const STUDIO_ENGINE = (() => {
     }
     const k = sel.tr + ':' + sel.sc, after = [];
     // én kort linje i stedet for en tipsboks: det viktigste grepet, resten oppdages ved å prøve (angre er alltid nederst til venstre)
-    R.append(el('p', { class: 'hint how' }, sel.tr === 'tr' ? 'Trykk for et slag · dra et slag opp for sterkt, ned for svakt' : 'Trykk for en tone · dra for å flytte · to trykk fjerner'));
+    R.append(el('p', { class: 'hint howto' }, sel.tr === 'tr' ? 'Trykk for et slag · dra et slag opp for sterkt, ned for svakt' : 'Trykk for en tone · dra for å flytte · to trykk fjerner'));
     if (!adv) {
       // Light: rullen øverst, så det som former klippet mest, og resten bak «Mer»
       const g = el('div', { class: 'row' });
       if (sel.tr === 'kor') { const T = text(); g.append(
         el('label', {}, 'Tekst', sel_(T.map((l, i) => [i, (i + 1) + ': ' + lineName(i, l)]), Math.min(c.li, T.length - 1), v => edit(s => { s.clips[k].li = +v; }), 'sm')),
         el('label', {}, 'Stemmer', sel_(HARM_OPTS, c.harm, v => edit(s => { s.clips[k].harm = v; }), 'sm'))); }
-      g.append(btn({ kor: 'Ny melodi', tr: 'Nytt mønster', ba: 'Ny bassgang', sy: 'Ny acidlinje' }[sel.tr], () => reroll(sel.tr, sel.sc), 'sm', { title: 'Lager et nytt forslag. Angre med pilen nederst til venstre.' }), btn('Mer …', () => openClipMenu(k), 'sm'));
+      g.append(btn({ kor: 'Ny melodi', tr: 'Nytt mønster', ba: 'Ny bassgang', sy: 'Ny acidlinje' }[sel.tr], () => reroll(sel.tr, sel.sc), 'sm', { title: 'Lager et nytt forslag. Angre med pilen nederst til venstre.' }), isBlank(c) ? null : btn('Tøm', () => clearClip(k), 'sm', { title: 'Fjerner alle ' + (sel.tr === 'tr' ? 'slagene' : 'tonene') + ', så du kan sette dine egne' }), btn('Mer …', () => openClipMenu(k), 'sm'));
       after.push(g);
       if (c.off) R.append(el('div', { class: 'row' }, el('span', { class: 'hint' }, `${nm} er dempet i denne delen.`), btn('Slå på', () => toggleTrack(sel.tr, sel.sc), 'sm on')));
     } else R.append(el('div', { class: 'row' },
@@ -5494,6 +5494,7 @@ const STUDIO_ENGINE = (() => {
       btn('Terning', () => dice(k), 'quiet sm', { title: 'Nytt forslag for alt som ikke er låst' }),
       sel_([['', 'Forvandle …'], ...(sel.tr === 'tr' ? [['euklid', 'Euklid på rad …'], ['halv', 'Halv tetthet'], ['skift', 'Skyv ett steg']] : [['omkast', 'Omkast tonene'], ['speil', 'Speil opp/ned'], ['hakk', 'Hakk opp i åttedeler'], ['opp', 'Ett trinn opp'], ['ned', 'Ett trinn ned'], ['legato', 'Bind sammen'], ['dobbel', 'Gjenta til dobbel lengde']])], '', v => { if (v) transform(k, v); }, 'sm'),
       el('button', { type: 'button', class: 'sm ' + (c.off ? 'quiet' : 'on'), onclick: () => toggleTrack(sel.tr, sel.sc) }, c.off ? 'Av' : 'På'),
+      isBlank(c) ? null : btn('Tøm', () => clearClip(k), 'quiet sm'),
       btn('Slett klipp', e => { const b = e.currentTarget; if (b.textContent !== 'Sikker?') { b.textContent = 'Sikker?'; return; } edit(s => { delete s.clips[k]; }); }, 'quiet sm')));
     // rullen eller griden først, så den er synlig på telefonen; klippets innstillinger under, sammenfoldet på smale skjermer
     if (sel.tr === 'tr') vDrums(R, c, k); else vRoll(R, c, k);
@@ -5518,6 +5519,10 @@ const STUDIO_ENGINE = (() => {
         el('button', { type: 'button', class: 'sm ' + (c.dvR ? 'on' : 'quiet'), onclick: () => edit(s => { s.clips[k].dvR = s.clips[k].dvR ? 0 : 1; }) }, 'Lås rytme'),
         sel.tr !== 'tr' ? el('button', { type: 'button', class: 'sm ' + (c.dvP ? 'on' : 'quiet'), onclick: () => edit(s => { s.clips[k].dvP = s.clips[k].dvP ? 0 : 1; }) }, 'Lås tone') : null));
   }
+  // tøm: klippet blir stående som et tomt rutenett å tegne i (slett klippet fjerner sporet helt, under «Mer …»)
+  const isBlank = c => c.rows ? Object.values(c.rows).every(r => !/[xXg]/.test(r)) : !c.notes.length;
+  function clearClip(k) { selN = -1; edit(s => { const c = s.clips[k]; if (c.rows) { for (const d of M.DRUMS) c.rows[d] = '.'.repeat(c.len); c.st = {}; } else c.notes = []; });
+    note(k.startsWith('tr') ? 'Tømt. Trykk i rutenettet for å sette dine egne slag, eller angre med pilen.' : 'Tømt. Trykk i rutenettet for å sette dine egne toner, eller angre med pilen.'); }
   const LEN_OPTS = [[16, '1 takt'], [32, '2 takter'], [48, '3 takter'], [64, '4 takter']];
   function setLen(k, n) { edit(s => { const x = s.clips[k]; if (x.rows) { for (const d of M.DRUMS) x.rows[d] = (x.rows[d].repeat(Math.ceil(n / x.len))).slice(0, n); } else x.notes = x.notes.filter(q => q.s < n).map(q => ({ ...q, d: Math.min(q.d, n - q.s) })); x.len = n; page = 0; }); }
   function openClipMenu(k) {
@@ -5649,7 +5654,7 @@ const STUDIO_ENGINE = (() => {
     const slag = d => ({ 1: '¼ slag', 2: '½ slag', 3: '¾ slag', 4: '1 slag', 6: '1½ slag', 8: '2 slag', 12: '3 slag', 16: '4 slag' })[d] || String(d / 4).replace('.', ',') + ' slag';
     function showInfo() {
       info.textContent = ''; const n = c.notes[selN];
-      if (!n) { info.append(el('span', { class: 'hint' }, c.notes.length ? 'Trykk på en blokk for å velge den, eller i en tom rute for å sette en ny tone.' : 'Ingen toner ennå. Trykk i rutenettet for å sette en.')); return; }
+      if (!n) { if (!c.notes.length) info.append(el('span', { class: 'hint' }, 'Ingen toner ennå. Trykk i rutenettet for å sette en.')); return; }
       let cnt = c.s0 || 0; for (let i = 0; i < selN; i++) if (!c.notes[i].mel) cnt++;
       const sc = Q.scaleOf(st), tone = kor ? nn(Q.korTonic(st) + Q.semi(sc, n.g)) : c.fol ? '' : nn(Q.bassTonic(st) + (tr === 'sy' ? 12 : 0) + 12 * (c.oct || 0) + Q.semi(sc, n.g));
       const word = kor ? sylTxt(c.li, n.mel ? cnt - 1 : cnt) : '';
