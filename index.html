@@ -122,8 +122,8 @@
   .chords { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; touch-action: none; }
   .chords button { padding: 10px 0; font-size: 12px; border-color: var(--line); color: var(--ink); }
   .chords button.dn { background: var(--amber); color: var(--bg); border-color: var(--amber); }
-  .strip { display: grid; grid-template-columns: 64px 1fr; gap: 4px 10px; align-items: center; border-top: 1px solid var(--line); padding-top: 8px; }
-  .strip .nm { font-size: 11px; letter-spacing: .08em; color: var(--ink); }
+  .studio .strip { grid-template-columns: 64px 1fr; gap: 9px; align-items: center; }   /* bare studioets stripe har navnekolonne; Kor-miksen er én kolonne */
+  .studio .strip .nm { font-size: 11px; letter-spacing: .08em; color: var(--ink); }
   .song-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; border: 1px solid var(--line); padding: 6px; background: var(--panel); }
   /* ark som glir opp nedenfra (startidé, tone, steg, scene) */
   .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; max-height: 82vh; overflow-y: auto; background: #050b12; border-top: 1px solid var(--cyan); padding: 14px max(14px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 10px; box-shadow: 0 -18px 40px rgb(0 0 0 / .6); }
@@ -450,7 +450,7 @@
   .top h1.brand button[aria-pressed="true"], .studio .top h1.brand button[aria-pressed="true"] { color: var(--cyan); border-bottom-color: var(--cyan); cursor: default; }
   .top h1.brand button:focus-visible { outline: 1px solid var(--cyan); outline-offset: 3px; }
   .studio .top h1.brand { font-size: 14px; letter-spacing: .26em; }
-  .studio .top #stuShare { margin-left: auto; }
+  .studio .top .ver { padding: 4px 2px; white-space: nowrap; }
   .studio #stuShare { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; flex: none; display: grid; place-items: center; color: var(--ink); }
   .studio .exp { display: grid; gap: 8px; }
   .studio .exp > button, .studio .exp > label { all: unset; box-sizing: border-box; display: grid; gap: 3px; width: 100%; padding: 12px 14px; border-radius: 12px; background: var(--f1); cursor: pointer; min-height: 56px; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
@@ -466,6 +466,7 @@
   .studio .keys2 button.dn .kb { color: var(--bg); }
   .studio .syl { margin: -4px 0 10px; font-size: 15px; color: var(--cyan); min-height: 1.4em; }
   @media (max-width: 400px) { h1.brand, .studio .top h1.brand { font-size: 13px; letter-spacing: .2em; } }
+  @media (max-width: 400px) { .studio .top { gap: 6px; } .studio #stuShare, .studio #stuMenu { width: 32px; height: 32px; } .studio .top h1.brand { letter-spacing: .14em; } }
   /* toppvalget (Loop/Rediger/Spill/Lyd) ligger fast øverst og må dekke det som scrolles under, ellers skinner sporvalget gjennom */
   .studio .stu-views { background: linear-gradient(var(--f1), var(--f1)), var(--bg); }
   /* forklaringen under tonerullen: samme farger og former som i rullen */
@@ -529,7 +530,7 @@
 <main class="wrap">
   <header class="top">
     <h1 class="brand"><span aria-hidden="true">SLU-</span><span class="apps" role="group" aria-label="Velg SLU-koret eller SLU-studio"><button id="modeKor" type="button" aria-pressed="true" aria-label="SLU-koret">KORET</button><i aria-hidden="true">/</i><button id="modeStu" type="button" aria-pressed="false" aria-label="SLU-studio">STUDIO</button></span></h1>
-    <button id="ver" type="button" class="link ver" data-ver="66" title="Last siden på nytt">v66</button>
+    <button id="ver" type="button" class="link ver" data-ver="67" title="Last siden på nytt">v67</button>
   </header>
   <div class="stage">
     <canvas id="stage" aria-label="Fire figurer som 3D-modeller, med røret, tungen, leppene og strupen synlig inni mens de synger. Trykk på en figur for å høre den stemmen alene, dra for å dreie modellene."></canvas>
@@ -733,6 +734,7 @@
 <section class="studio" id="studio" hidden aria-label="Studio">
   <header class="top">
     <h1 class="brand"><span aria-hidden="true">SLU-</span><span class="apps" role="group" aria-label="Velg SLU-koret eller SLU-studio"><button id="stuKor" type="button" aria-pressed="false" aria-label="SLU-koret">KORET</button><i aria-hidden="true">/</i><button id="stuSelf" type="button" aria-pressed="true" aria-label="SLU-studio">STUDIO</button></span></h1>
+    <button id="stuVer" type="button" class="link ver" title="Last siden på nytt">v67</button>
   </header>
   <nav class="stu-views" id="stuViews" role="tablist" aria-label="Visninger"></nav>
   <div id="stuBody"></div>
@@ -4586,9 +4588,10 @@ if (typeof module !== 'undefined') module.exports = STUDIO_SEQ;
   //    og i appen fra Hjem-skjermen kan man dra ned fra toppen for å oppdatere.
   {
     const vb = $('ver'), mine = +vb.dataset.ver || 0, web = /^https?:$/.test(location.protocol) && window.top === window.self;
-    const fresh = async () => { vb.textContent = 'oppdaterer …'; if (web) try { await fetch(location.pathname, { cache: 'reload' }); } catch (e) {} location.reload(); };
-    vb.onclick = fresh;
-    const check = async () => { try { const t = await (await fetch(location.pathname, { cache: 'no-store' })).text(), m = t.match(/data-ver="(\d+)"/); if (m && +m[1] > mine) { vb.textContent = 'v' + mine + ' · ny versjon, trykk'; vb.classList.add('new'); } } catch (e) {} };
+    const vbs = [vb, $('stuVer')].filter(Boolean);   // samme tall i Kor og Studio
+    const fresh = async () => { for (const b of vbs) b.textContent = 'oppdaterer …'; if (web) try { await fetch(location.pathname, { cache: 'reload' }); } catch (e) {} location.reload(); };
+    for (const b of vbs) b.onclick = fresh;
+    const check = async () => { try { const t = await (await fetch(location.pathname, { cache: 'no-store' })).text(), m = t.match(/data-ver="(\d+)"/); if (m && +m[1] > mine) { vb.textContent = 'v' + mine + ' · ny versjon, trykk'; vb.classList.add('new'); if (vbs[1]) { vbs[1].textContent = 'ny versjon'; vbs[1].classList.add('new'); vbs[1].title = 'v' + mine + ' kjører. Trykk for å hente ny versjon'; } } } catch (e) {} };
     if (web) { setTimeout(check, 1500); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); }); }
     if (web && (navigator.standalone || matchMedia('(display-mode: standalone)').matches)) {
       const el = $('pull'); let y0 = null, d = 0;
@@ -5664,7 +5667,7 @@ const STUDIO_ENGINE = (() => {
   function vPlay(R) {
     const tonic = Q.korTonic(st), sc = Q.scaleOf(st), n7 = sc.length;
     R.append(el('h2', {}, 'Tangentene synger teksten'), el('p', { class: 'hint' }, (TOUCH ? 'Hver tangent synger neste stavelse i teksten, oppå loopen. Hold for å holde tonen, slipp for å avslutte ordet.' : 'Hver tangent synger neste stavelse i teksten, oppå loopen. Bruk musen eller tastene på tastaturet (bokstaven står på tangenten). Hold for å holde tonen.') + (adv ? ' Trykk høyt på en tangent for sterkt, lavt for svakt. Dra sidelengs for å bøye tonen, opp og ned for å skifte vokal.' : '')),
-      el('p', { class: 'syl', id: 'stuSyl' }, 'Neste stavelse kommer her.'));
+      el('p', { class: 'syl', id: 'stuSyl' }, 'Trykk på en tangent, så ser du stavelsen her.'));
     const keys = el('div', { class: 'keys2' }), act = new Map(), KB = ['QWERTYUI', 'ASDFGHJK'];
     [[n7, 2 * n7], [0, n7]].forEach((row, ri) => { for (let g = row[0]; g < row[0] + 8; g++) { const m = tonic + Q.semi(sc, g); keys.append(el('button', { type: 'button', class: g % n7 === 0 ? 'root' : '', 'data-m': m, 'data-kb': 'Key' + KB[ri][g - row[0]] }, nn(m), TOUCH ? null : el('small', { class: 'kb' }, KB[ri][g - row[0]]))); } });
     playKeys = { keys, down: (b, key, vel) => { ensure().then(() => { const t = EN.keyOn(key, +b.dataset.m, vel); const s = $('stuSyl'); if (s && t) s.textContent = '«' + t + '»'; }); b.classList.add('dn'); }, up: (b, key) => { b.classList.remove('dn'); if (E.ready) EN.keyOff(key); } };
@@ -5809,7 +5812,7 @@ const STUDIO_ENGINE = (() => {
   }
   const fileName = ext => (CORE.projName && CORE.projName() ? CORE.projName().replace(/[^\wæøåÆØÅ -]+/g, '').trim().replace(/\s+/g, '-') : 'slu-studio') + '.' + ext;
   async function saveAs(name, blob, what) { try { await CORE.saveFile(name, blob); note(`Lagret ${what}.`); } catch (e) { note(e && e.code === 'declined' ? 'Lagring avbrutt.' : 'Kunne ikke lagre filen her.'); } }
-  async function makeWav() { note('Regner ut lyden …'); const r = await EN.exportWav(st, { onStart: d => note(`Regner ut ${Math.round(d)} s lyd …`) }); return [fileName('wav'), r.wav, `lydfilen (${Math.round(r.secs)} s)`]; }
+  async function makeWav() { note('Regner ut lyden …'); const r = await EN.exportWav(st, { onStart: d => note(`Regner ut ${Math.round(d)} s lyd …`) }); return [fileName('wav'), r.wav, 'lydfilen']; }
   // ett lydspor per spor (kor, trommer, bass, syre) pluss MIDI, i én zip-fil
   async function stemsZip(onProg) {
     const T = M.TRACKS.filter(t => Object.keys(st.clips).some(k => k.startsWith(t + ':'))), files = [], NM = { kor: 'kor', tr: 'trommer', ba: 'bass', sy: 'acid' };
@@ -5879,7 +5882,7 @@ const STUDIO_ENGINE = (() => {
         item('Prosjektfil', 'Alt du har laget, også teksten. Åpne den her igjen senere, eller på en annen maskin.', makeProj),
         el('label', {}, el('b', {}, 'Åpne prosjektfil …'), el('span', {}, 'Henter inn en prosjektfil du har lagret. Du kan angre med ↶.'),
           el('input', { type: 'file', accept: '.json,.sluproj,application/json', hidden: true, onchange: e => { importProj(e.target.files[0]); closeSheet(); } }))));
-      if (canShareFiles) S.append(el('p', { class: 'hint' }, 'På iPhone åpnes delingsarket. Velg «Arkiver i Filer» for å lagre, eller en app for å sende.'));
+      if (canShareFiles) S.append(el('p', { class: 'hint' }, 'På iPhone åpnes delingsarket. Velg «Arkiver i Filer» (på engelsk «Save to Files») for å lagre, eller en app for å sende.'));
     });
   }
   async function copyLink() {
