@@ -300,6 +300,7 @@
   .studio select { -webkit-appearance: none; appearance: none; padding-right: 30px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236c8fa3' stroke-width='1.6' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 11px center; max-width: 100%; }
   .studio button.sm, .studio select.sm { font-size: 14px; padding: 7px 11px; min-height: 36px; border-radius: 9px; }
   .studio select.sm { padding-right: 28px; }
+  .studio select, .studio select.sm, .studio input[type=text], .studio input:not([type]) { font-size: 16px; }
   .studio button.primary { background: var(--cyan); color: #02101a; font-weight: 600; }
   .studio button.primary:hover { background: #7ce3ff; }
   .studio button.on { background: rgb(79 216 255 / .18); color: var(--cyan); }
@@ -352,7 +353,10 @@
   .studio .prog { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--phos); pointer-events: none; }
   .studio .shead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: -6px; }
   .studio .tracks { border-radius: 14px; background: var(--f1); overflow: hidden; }
-  .studio .trow { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 12px; align-items: center; padding: 10px 12px 10px 16px; min-height: 64px; position: relative; cursor: pointer; }
+  .studio .trow { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; padding: 10px 16px 10px 12px; min-height: 66px; position: relative; cursor: pointer; }
+  .studio .trow button.spk { width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; background: rgb(255 255 255 / .1); color: var(--dim); display: grid; place-items: center; }
+  .studio .trow button.spk.on { background: var(--c); color: #02050a; }
+  .studio .trow .dot { justify-self: center; }
   .studio .trow + .trow { box-shadow: inset 0 1px 0 var(--sep); }
   .studio .trow.none { cursor: default; }
   .studio .trow:active:not(.none) { background: var(--f1); }
@@ -362,10 +366,10 @@
   .studio .trow .tx span { display: block; font-size: 13px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .studio .trow.none .dot { background: none; box-shadow: inset 0 0 0 1.5px var(--c); }
   .studio .trow.none .tx b { color: var(--dim); font-weight: 500; }
-  .studio .trow.off .dot, .studio .trow.off .tx { opacity: .45; }
-  .studio .trow .chev { color: var(--dim); font-size: 20px; line-height: 1; }
+  .studio .trow.off .tx { opacity: .5; }
+  .studio .trow .chev { color: var(--dim); font-size: 24px; line-height: 1; padding-left: 8px; }
   .studio .trow .prog { background: var(--c); height: 2px; }
-  .studio .trow button.add { color: var(--c); background: none; font-weight: 600; padding: 8px 4px; grid-column: 3 / 5; }
+  .studio .trow button.add { color: var(--c); background: none; font-weight: 600; padding: 8px 4px; }
   .studio button.sw { width: 51px; height: 31px; min-height: 0; padding: 0; border-radius: 16px; background: rgb(255 255 255 / .16); position: relative; flex: none; transition: background .2s; }
   .studio button.sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .4); transition: transform .2s; }
   .studio button.sw[aria-checked="true"] { background: var(--phos); }
@@ -421,7 +425,7 @@
   <header class="top">
     <h1>SLU-KORET</h1>
     <div class="modesw" id="modeSw" role="group" aria-label="Modus" hidden><button id="modeKor" type="button" aria-pressed="true">Kor</button><button id="modeStu" type="button" aria-pressed="false">Studio</button></div>
-    <button id="ver" type="button" class="link ver" data-ver="56" title="Last siden på nytt">v56</button>
+    <button id="ver" type="button" class="link ver" data-ver="57" title="Last siden på nytt">v57</button>
   </header>
   <div class="stage">
     <canvas id="stage" aria-label="Fire figurer som 3D-modeller, med røret, tungen, leppene og strupen synlig inni mens de synger. Trykk på en figur for å høre den stemmen alene, dra for å dreie modellene."></canvas>
@@ -2371,6 +2375,18 @@ const STUDIO = (() => {
       if (Object.keys(l).length) o.lk = l; }
     return o;
   }
+  // koret er én melodilinje (stemmene lages av harmoniseringen): to toner kan ikke starte på samme steg, og en tone
+  // slutter der neste begynner. «keep» vinner når to starter likt (tonen som nettopp ble flyttet).
+  function mono(notes, keep) {
+    const out = [];
+    for (const n of notes.slice().sort((a, b) => a.s - b.s || (b === keep) - (a === keep))) {
+      const last = out[out.length - 1];
+      if (last && last.s === n.s) continue;
+      if (last && last.s + last.d > n.s) last.d = n.s - last.s;
+      out.push(n);
+    }
+    return out;
+  }
   function clipOf(tr, c) {
     c = obj(c); const len = clamp(Math.round(num(c.len, 16, MAXSTEP, 16) / 16) * 16, 16, MAXSTEP);
     const o = { len, seed: int(c.seed, 0, 99999, 1), dv: num(c.dv, 0, 1, 1), dvL: int(c.dvL, 1, 8, 2) };
@@ -2386,6 +2402,7 @@ const STUDIO = (() => {
     const kor = tr === 'kor', maxG = kor ? 14 : 14, minG = kor ? -7 : -7;
     o.notes = (Array.isArray(c.notes) ? c.notes.slice(0, 256) : []).map(n => noteOf(n, maxG, minG, len)).sort((a, b) => a.s - b.s);
     if (kor) {
+      o.notes = mono(o.notes);
       o.li = int(c.li, 0, 400, 0); o.s0 = int(c.s0, 0, 400, 0); o.harm = pick1(c.harm, HARMS, 'firstemt');
       o.strum = num(c.strum, 0, 1, 0); o.span = num(c.span, .2, 1, 1); if (c.arp) o.arp = 1;
     } else { o.fol = c.fol === undefined ? 1 : c.fol ? 1 : 0; o.oct = int(c.oct, -1, 1, 0); }
@@ -2513,8 +2530,8 @@ const STUDIO = (() => {
       { name: 'Refreng', bars: 4, rep: 2, next: 'neste', ch: S.ch[1].slice(), auto: {} },
       { name: 'Bro', bars: 4, rep: 1, next: 'første', ch: S.ch[2].slice(), auto: { e: [0, 0, .3, .7] } },
     ];
-    // korklippene er fire takter (én akkord per takt) med én stavelse per fjerdedel når linjen får plass. Verset har
-    // melodien med ord over en holdt klang, refrenget synger firstemt, broen er bare klang og melodi
+    // korklippene er fire takter (én akkord per takt) med én stavelse per fjerdedel når linjen får plass. Én stemme
+    // synger melodien med ordene, de andre holder klangen under (firstemt sats finnes under «Stemmer»)
     const kor = (li, kind, harm) => ({ len: 64, seed: 1 + Math.floor(R() * 999), dv: 1, dvL: 2, li, s0: 0, harm, strum: 0, span: kind === 'kort' ? .6 : 1, notes: melodyFor(SL[li] || [], R, kind, 64) });
     const drums = rows => ({ len: 16, seed: 1, dv: 1, dvL: 2, rows: Object.fromEntries(DRUMS.map(d => [d, (rows[d] || '').padEnd(16, '.')])), st: {} });
     const bass = (notes, off) => ({ len: 16, seed: 1, dv: 1, dvL: 2, fol: 1, oct: 0, notes: off ? [2, 6, 10, 14].map(s => ({ s, d: 2, g: 0 })) : notes.map(n => ({ ...n })) });
@@ -2522,7 +2539,7 @@ const STUDIO = (() => {
     Object.assign(st.clips, {
       'tr:0': drums({ k: S.dr.k, h: S.dr.h, s: '', c: '', o: '', t: '' }), 'ba:0': bass(S.ba, S.baOff),
       'kor:1': kor(li0, 'lang', S.harm === 'unison' ? 'unison' : 'akkord'), 'tr:1': drums(S.dr), 'ba:1': bass(S.ba, S.baOff),
-      'kor:2': kor(li1, 'lang', S.harm === 'unison' ? 'unison' : 'firstemt'), 'tr:2': drums(S.drR), 'ba:2': bass(S.ba, S.baOff),
+      'kor:2': kor(li1, 'lang', S.harm === 'unison' ? 'unison' : 'akkord'), 'tr:2': drums(S.drR), 'ba:2': bass(S.ba, S.baOff),
       'kor:3': kor(SL.length > 2 ? 2 : li0, 'lang', 'akkord'), 'tr:3': drums({ k: S.dr.k.slice(0, 8) + '........', h: S.drR.h, t: '..........x...x.' }),
     });
     if (S.syre) { st.clips['sy:2'] = syre(S.syre === 'alle'); if (S.syre === 'alle') { st.clips['sy:1'] = syre(false); st.clips['sy:3'] = syre(true); } }
@@ -2552,7 +2569,7 @@ const STUDIO = (() => {
   }
 
   return { SCALES, SCALE_NAMES, TRACKS, TRACK_NAMES, DRUMS, DRUM_NAMES, HARMS, NEXT, NSC, MAXSTEP, MAC, MAC_NAMES, MAC0, PRESETS, LANES, LANE_NAMES, MOD_TGT, MOD_TGT_NAMES, MOD_SHAPES, MOD_SHAPE_NAMES, MOD_RATES, PADS, PAD_NAMES, VOWELS, VOWEL_TXT, STYLES, ROMAN,
-    rng, hash, rnd, parseChord, blank, validate, clipOf, starter, slim, snap, morphApply, modAt, zip, sylLines, splitWord, idea, History };
+    rng, hash, rnd, parseChord, blank, validate, clipOf, mono, starter, slim, snap, morphApply, modAt, zip, sylLines, splitWord, idea, History };
 })();
 if (typeof module !== 'undefined') module.exports = STUDIO;
 
@@ -4866,7 +4883,7 @@ const STUDIO_ENGINE = (() => {
 
   // ── lyd: motoren lages ved første trykk (iPhone krever en berøring før lyd)
   let initMsg = false;
-  function ensure() { if (E.ready) return Promise.resolve(E); if (!initMsg) { note('Starter lyden …'); initMsg = true; } return EN.init(st).then(x => { note(''); render(); return x; }, e => { note('Lyden kunne ikke startes her: ' + (e && e.message)); throw e; }); }
+  function ensure() { if (E.ready) return Promise.resolve(E); return EN.init(st).then(x => { render(); return x; }, e => { note('Lyden kunne ikke startes her: ' + (e && e.message)); throw e; }); }
   E.onState = why => { drawBar(); if (why === 'gjenopprettet') note('Lyden ble startet på nytt etter pausen.'); };
   async function togglePlay() {
     await ensure();
@@ -5010,14 +5027,19 @@ const STUDIO_ENGINE = (() => {
     edit(s => { const x = s.clips[tr + ':' + sc]; if (x.off) delete x.off; else x.off = 1; });
     if (E.ready && E.playing && E.player.scene === sc) E.player.follow(tr);
   }
+  // høyttaler som lydknapp (på: sporets farge, av: grå med kryss), slik GarageBand viser demping
+  const SPK = on => '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/>' +
+    (on ? '<path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/>' : '<path d="M15.5 9.5l5 5M20.5 9.5l-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>') + '</svg>';
   function trackRow(tr, sc) {
     const k = tr + ':' + sc, c = st.clips[k], on = !!c && !c.off, nm = M.TRACK_NAMES[tr];
-    return el('div', { class: 'trow' + (c ? '' : ' none') + (c && c.off ? ' off' : ''), style: '--c:' + TCOL[tr], 'data-k': k, role: c ? 'button' : null, tabindex: c ? '0' : null, 'aria-label': c ? 'Endre ' + nm : null,
+    let lead;
+    if (c) { lead = el('button', { type: 'button', class: 'spk' + (on ? ' on' : ''), 'aria-pressed': String(on), 'aria-label': on ? `Demp ${nm.toLowerCase()}` : `Slå på ${nm.toLowerCase()}`, title: on ? 'Demp sporet' : 'Slå på sporet', onclick: e => { e.stopPropagation(); toggleTrack(tr, sc); } }); lead.innerHTML = SPK(on); }
+    else lead = el('i', { class: 'dot' });
+    return el('div', { class: 'trow' + (c ? '' : ' none') + (c && c.off ? ' off' : ''), style: '--c:' + TCOL[tr], 'data-k': k, role: c ? 'button' : null, tabindex: c ? '0' : null, 'aria-label': c ? 'Åpne ' + nm.toLowerCase() : null,
         onclick: c ? () => openEditor(tr, sc) : null, onkeydown: c ? e => { if (e.key === 'Enter') openEditor(tr, sc); } : null },
-      el('i', { class: 'dot' }), el('div', { class: 'tx' }, el('b', {}, nm), el('span', {}, c ? (c.off ? 'Av · ' : '') + (subOf(tr, c) || 'Ingen toner ennå') : 'Tomt')),
-      c ? el('button', { type: 'button', class: 'sw', role: 'switch', 'aria-checked': String(on), 'aria-label': nm + (on ? ' er på' : ' er av'), onclick: e => { e.stopPropagation(); toggleTrack(tr, sc); } })
-        : btn('+ Legg til', e => { e.stopPropagation(); addTrack(tr, sc); }, 'add', { 'aria-label': 'Legg til ' + nm }),
-      c ? el('span', { class: 'chev', 'aria-hidden': 'true' }, '›') : null, el('i', { class: 'prog' }));
+      lead, el('div', { class: 'tx' }, el('b', {}, nm), el('span', {}, c ? (c.off ? 'Dempet · ' : '') + (subOf(tr, c) || 'Ingen toner ennå') : 'Tomt')),
+      c ? el('span', { class: 'chev', 'aria-hidden': 'true' }, '›') : btn('+ Legg til', e => { e.stopPropagation(); addTrack(tr, sc); }, 'add', { 'aria-label': 'Legg til ' + nm.toLowerCase() }),
+      el('i', { class: 'prog' }));
   }
   const takter = n => n === 1 ? '1 takt' : n + ' takter';
   function subOf(tr, c) {
@@ -5156,7 +5178,7 @@ const STUDIO_ENGINE = (() => {
         el('label', {}, 'Stemmer', sel_(HARM_OPTS, c.harm, v => edit(s => { s.clips[k].harm = v; }), 'sm'))); }
       g.append(btn('Nytt forslag', () => dice(k), 'sm', { title: 'Lager en ny variant av klippet. Angre med ↶.' }), btn('Mer …', () => openClipMenu(k), 'sm'));
       R.append(g);
-      if (c.off) R.append(el('div', { class: 'row' }, el('span', { class: 'hint' }, `${nm} er slått av i denne delen.`), btn('Slå på', () => toggleTrack(sel.tr, sel.sc), 'sm on')));
+      if (c.off) R.append(el('div', { class: 'row' }, el('span', { class: 'hint' }, `${nm} er dempet i denne delen.`), btn('Slå på', () => toggleTrack(sel.tr, sel.sc), 'sm on')));
     } else R.append(el('div', { class: 'row' },
       el('label', {}, 'Lengde ', sel_(LEN_OPTS, c.len, v => setLen(k, +v), 'sm')),
       btn('Terning', () => dice(k), 'quiet sm', { title: 'Nytt forslag for alt som ikke er låst' }),
@@ -5193,7 +5215,7 @@ const STUDIO_ENGINE = (() => {
       const c = st.clips[k]; if (!c) return closeSheet();
       S.append(el('div', { class: 'row' }, el('label', {}, 'Lengde', sel_(LEN_OPTS, c.len, v => { setLen(k, +v); closeSheet(); }))));
       S.append(el('div', { class: 'row' },
-        btn(c.off ? 'Slå på i delen' : 'Slå av i delen', () => { toggleTrack(tr, sc); closeSheet(); }),
+        btn(c.off ? 'Slå på sporet' : 'Demp sporet', () => { toggleTrack(tr, sc); closeSheet(); }),
         btn('Slett klippet', e => { const b = e.currentTarget; if (b.textContent !== 'Trykk igjen for å slette') { b.textContent = 'Trykk igjen for å slette'; b.className = 'hot'; return; } edit(s => { delete s.clips[k]; }); closeSheet(); note('Klippet er slettet. Angre med ↶.'); })));
       S.append(el('p', { class: 'hint' }, 'Låser, betingelser, variasjon og forvandlinger finnes i Pro (Meny → Visning).'));
     });
@@ -5249,7 +5271,7 @@ const STUDIO_ENGINE = (() => {
     const tr = sel.tr, kor = tr === 'kor', gMin = kor ? -5 : -7, gMax = kor ? 11 : 9, rows = gMax - gMin + 1, RH = 17, LW = 28, LY = kor ? 30 : 0;
     const wrap = el('div', { class: 'roll-wrap' }), cv = el('canvas', { 'aria-label': kor ? 'Stavelsesrull: trykk for å sette en tone, dra opp og ned for å endre trinn' : 'Tonerull' });
     wrap.append(cv); R.append(wrap);
-    R.append(el('p', { class: 'hint' }, !adv ? 'Trykk for å sette en tone. Dra den for å flytte den. To raske trykk sletter den.' : kor ? 'Trykk for å sette en tone. Dra den opp eller ned for å endre trinn, sidelengs for å flytte, fra høyre kant for å endre lengden. Hold på en tone for låser og betingelser; to raske trykk sletter den. De svake strekene er altet og tenoren.' : 'Trykk for å sette en tone, dra for å endre. Hold på en tone for aksent, gli og betingelser.'));
+    R.append(el('p', { class: 'hint' }, !adv ? (kor ? 'Trykk for å sette en tone, eller for å flytte tonen som allerede står i den kolonnen. Dra for å flytte, to raske trykk sletter.' : 'Trykk for å sette en tone. Dra for å flytte, to raske trykk sletter.') : kor ? 'Trykk for å sette en tone. Dra den opp eller ned for å endre trinn, sidelengs for å flytte, fra høyre kant for å endre lengden. Hold på en tone for låser og betingelser; to raske trykk sletter den. De svake strekene er altet og tenoren.' : 'Trykk for å sette en tone, dra for å endre. Hold på en tone for aksent, gli og betingelser.'));
     const info = el('div', { class: 'row', id: 'stuNoteInfo' }); R.append(info);
     const dpr = Math.min(2, devicePixelRatio || 1);
     // smale skjermer viser en side (én eller to takter) av gangen; fingeren tegner, så rullen kan ikke dras sidelengs
@@ -5284,25 +5306,30 @@ const STUDIO_ENGINE = (() => {
         const marks = (n.p !== undefined ? n.p + '%' : '') + (n.ab ? ' ' + n.ab.join(':') : '') + (n.f ? ' ' + { 1: 'FILL', '-1': '!FILL', 2: '1ST', '-2': '!1ST' }[n.f] : '') + (n.r > 1 ? ' ×' + n.r : '');
         if (marks && w > 24) { x.fillStyle = '#02050a'; x.font = '8px IBM Plex Mono, monospace'; x.fillText(marks.trim(), X0 + 3, Y + RH - 5); }
       });
-      if (kor) { x.fillStyle = '#02050a'; x.fillRect(0, rows * RH, W, LY); let cnt = c.s0 || 0; x.font = '11px IBM Plex Mono, monospace';
-        c.notes.forEach((n, i) => { const si = n.mel ? cnt - 1 : cnt++; x.fillStyle = i === selN ? '#ffc857' : n.mel ? '#6c8fa3' : '#d4eefb'; x.fillText(n.mel ? '–' : (n.lk && n.lk.v ? sylTxt(c.li, si) + '(' + M.VOWEL_TXT[n.lk.v] + ')' : sylTxt(c.li, si)), X(n.s) + 2, rows * RH + 19); }); }
+      if (kor) { x.fillStyle = '#02050a'; x.fillRect(0, rows * RH, W, LY); let cnt = c.s0 || 0; x.font = '12px -apple-system, BlinkMacSystemFont, system-ui, sans-serif';
+        c.notes.forEach((n, i) => { const si = n.mel ? cnt - 1 : cnt++; if (n.s + n.d <= off || n.s >= off + vis) return;
+          const nx = c.notes[i + 1], room = ((nx ? Math.min(nx.s, n.s + Math.max(n.d, 4)) : n.s + Math.max(n.d, 4)) - n.s) * sw - 3;
+          let t = n.mel ? '–' : (n.lk && n.lk.v ? sylTxt(c.li, si) + '(' + M.VOWEL_TXT[n.lk.v] + ')' : sylTxt(c.li, si));
+          while (t.length > 1 && x.measureText(t).width > room) t = t.slice(0, -1);
+          if (room < 6) return; x.fillStyle = i === selN ? '#ffc857' : n.mel ? '#6c8fa3' : '#d4eefb'; x.fillText(t, X(n.s) + 2, rows * RH + 19); }); }
       if (ph !== undefined && ph !== null && ph >= off && ph < off + vis) { x.fillStyle = '#86ff6a'; x.fillRect(X(ph), 0, 2, rows * RH); }
     }
     function showInfo() {
-      info.textContent = ''; const n = c.notes[selN]; if (!n) { info.append(el('span', { class: 'hint' }, `${c.notes.length} toner · ingen valgt`)); return; }
+      info.textContent = ''; const n = c.notes[selN]; if (!n) { info.append(el('span', { class: 'hint' }, c.notes.length ? `${c.notes.length} toner. Trykk på en for å velge den.` : 'Ingen toner ennå.')); return; }
       let cnt = c.s0 || 0; for (let i = 0; i < selN; i++) if (!c.notes[i].mel) cnt++;
       info.append(...[el('b', { style: 'color:var(--amber);font-size:12px' }, kor ? `«${n.mel ? '–' : sylTxt(c.li, cnt)}»` : 'Tone'), el('span', { class: 'hint' }, `steg ${n.s + 1}, ${n.d} lang, trinn ${n.g}`),
         kor ? el('button', { type: 'button', class: 'sm ' + (n.mel ? 'on' : 'quiet'), onclick: () => edit(s => { const q = s.clips[k].notes[selN]; q.mel = q.mel ? 0 : 1; }) }, 'Melisma') : null,
         !kor ? el('button', { type: 'button', class: 'sm ' + (n.acc ? 'on' : 'quiet'), onclick: () => edit(s => { const q = s.clips[k].notes[selN]; q.acc = q.acc ? 0 : 1; }) }, 'Aksent') : null,
         tr === 'sy' ? el('button', { type: 'button', class: 'sm ' + (n.sl ? 'on' : 'quiet'), onclick: () => edit(s => { const q = s.clips[k].notes[selN]; q.sl = q.sl ? 0 : 1; }) }, 'Gli') : null,
-        btn('Mer …', () => openNote(k), 'quiet sm'), btn('Slett', () => { edit(s => { s.clips[k].notes.splice(selN, 1); }); selN = -1; }, 'quiet sm')].filter(Boolean));
+        adv ? btn('Mer …', () => openNote(k), 'quiet sm') : null, btn('Slett tonen', () => { edit(s => { s.clips[k].notes.splice(selN, 1); }); selN = -1; }, 'quiet sm')].filter(Boolean));
     }
     size(); calcGhost(); draw(); showInfo();
     let drag = null, lastTapN = { i: -1, t: 0 };
     cv.onpointerdown = e => {
       cap(cv, e); const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; if (py > rows * RH || px < LW) return;
-      const s = sAt(px), g = gAt(py), hit = c.notes.findIndex(n => s >= n.s && s < n.s + n.d && n.g === g), G = gesture();
-      let obj;
+      const s = sAt(px), g = gAt(py), G = gesture();
+      let hit = c.notes.findIndex(n => s >= n.s && s < n.s + n.d && n.g === g), obj;
+      if (hit < 0 && kor) { const same = c.notes.findIndex(n => n.s === s); if (same >= 0) { G.edit(s2 => { s2.clips[k].notes[same].g = g; }, { quiet: true }); hit = same; lastTapN = { i: -1, t: 0 }; if (E.ready) previewNote(clip().notes[same]); } }
       if (hit >= 0) { obj = c.notes[hit]; selN = hit; const now = performance.now(); if (lastTapN.i === hit && now - lastTapN.t < 350) { edit(s2 => { s2.clips[k].notes.splice(hit, 1); }); selN = -1; return; } lastTapN = { i: hit, t: now }; }
       else {
         obj = { s, d: kor ? 2 : 1, g };
@@ -5329,7 +5356,9 @@ const STUDIO_ENGINE = (() => {
       }, { quiet: true });
       calcGhost(); draw(); showInfo();
     };
-    cv.onpointerup = cv.onpointercancel = () => { if (drag) { clearTimeout(drag.lp); drag.G.end(); if (drag.moved) render(); } drag = null; };
+    cv.onpointerup = cv.onpointercancel = () => { if (drag) { clearTimeout(drag.lp);
+        if (kor && drag.moved) { const o = drag.obj; drag.G.edit(s2 => { const x = s2.clips[k], n = x.notes.includes(o) ? o : x.notes[selN]; x.notes = M.mono(x.notes, n); selN = x.notes.indexOf(n); }, { quiet: true }); }
+        drag.G.end(); if (drag.moved) render(); } drag = null; };
     roll = { draw, c, k, tr };
     requestAnimationFrame(() => { size(); draw(); });
   }
