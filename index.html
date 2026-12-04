@@ -291,13 +291,137 @@
   }
   @media (hover: none) and (pointer: coarse) { .kb { display: none !important; } }
   @media (prefers-reduced-motion: reduce) { .subs.hot b { animation: none; } }
+
+  /* studioet: roligere og mer lesbart enn laboratorieskjermen i Kor-modus – systemskrift, setninger i stedet for
+     versaler, fylte flater med runde hjørner, store trykkflater. Fargene (cyan, fosfor) er de samme. */
+  .studio { --sf: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif; --f1: rgb(255 255 255 / .06); --f2: rgb(255 255 255 / .11); --sep: rgb(255 255 255 / .08); font-family: var(--sf); font-size: 15px; line-height: 1.4; }
+  .studio button, .studio select { font-family: var(--sf); font-size: 15px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink); background: var(--f1); border: 0; border-radius: 10px; padding: 10px 14px; min-height: 42px; }
+  .studio button:hover, .studio select:hover { background: var(--f2); }
+  .studio select { -webkit-appearance: none; appearance: none; padding-right: 30px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236c8fa3' stroke-width='1.6' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 11px center; max-width: 100%; }
+  .studio button.sm, .studio select.sm { font-size: 14px; padding: 7px 11px; min-height: 36px; border-radius: 9px; }
+  .studio select.sm { padding-right: 28px; }
+  .studio button.primary { background: var(--cyan); color: #02101a; font-weight: 600; }
+  .studio button.primary:hover { background: #7ce3ff; }
+  .studio button.on { background: rgb(79 216 255 / .18); color: var(--cyan); }
+  .studio button.hot { background: var(--hot); color: #fff; }
+  .studio button.link { text-decoration: none; background: none; color: var(--cyan); padding: 6px 2px; min-height: 0; font-weight: 500; }
+  .studio button:disabled { opacity: .35; }
+  .studio label { font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--dim); gap: 8px; }
+  .studio h2 { font-family: var(--sf); font-size: 20px; font-weight: 650; letter-spacing: -.01em; color: var(--ink); margin: 6px 0 0; }
+  .studio h3 { font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--dim); margin: 6px 0 0; }
+  .studio .hint { font-size: 13px; line-height: 1.45; color: var(--dim); }
+  .studio .sv { gap: 16px; }
+  .studio .top { gap: 10px; }
+  .studio .top h1 { font-size: 12px; letter-spacing: .34em; }
+  .studio .modesw { border: 0; background: var(--f1); border-radius: 9px; padding: 2px; margin-left: auto; }
+  .studio .modesw button { min-height: 30px; padding: 4px 12px; font-size: 13px; border-radius: 7px; background: none; color: var(--dim); }
+  .studio .modesw button[aria-pressed="true"] { background: var(--f2); color: var(--ink); }
+  .studio .top { flex-wrap: nowrap; }
+  .studio #stuMenu { width: 36px; height: 36px; min-height: 0; padding: 0; font-size: 18px; line-height: 1; border-radius: 50%; flex: none; }
+  /* segmentkontroll: visningene, sporene i Rediger og valg med få alternativer */
+  .studio .stu-views, .studio .seg { display: flex; gap: 2px; padding: 3px; background: var(--f1); border-radius: 11px; border: 0; overflow-x: auto; scrollbar-width: none; }
+  .studio .stu-views { margin: 10px 0 14px; top: calc(env(safe-area-inset-top, 0px) + 4px); box-shadow: 0 0 0 6px var(--bg); }
+  .studio .stu-views button, .studio .seg button { flex: 1 0 auto; min-height: 34px; padding: 6px 10px; border-radius: 8px; background: none; color: var(--dim); font-size: 14px; border: 0; }
+  .studio .stu-views button[aria-selected="true"], .studio .seg button.on { background: rgb(255 255 255 / .15); color: var(--ink); font-weight: 600; }
+  /* transportlinjen: angre til venstre, stor spilleknapp i midten, hvor du er og tempo til høyre */
+  .studio .stu-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; background: rgb(6 12 20 / .88); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-top: 1px solid var(--sep); padding: 8px max(12px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); }
+  .studio .stu-bar .l, .studio .stu-bar .r { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  .studio .stu-bar .r { justify-content: flex-end; gap: 10px; }
+  .studio .stu-bar button.ic { min-width: 40px; min-height: 40px; padding: 6px 8px; font-size: 18px; background: none; color: var(--ink); }
+  .studio .stu-bar button.ic.sm { font-size: 13px; }
+  .studio .stu-bar button.ic.hot { color: var(--hot); background: none; }
+  .studio .stu-bar button.bpm { font-size: 13px; min-height: 34px; padding: 6px 10px; background: var(--f1); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .studio #stuPlay { width: 60px; height: 60px; min-height: 0; padding: 0; border-radius: 50%; background: var(--ink); color: #02050a; font-size: 22px; line-height: 1; box-shadow: 0 2px 14px rgb(79 216 255 / .25); }
+  .studio #stuPlay.on { background: var(--phos); box-shadow: 0 0 0 4px rgb(134 255 106 / .2); }
+  .studio .stu-bar .pos { min-width: 0; text-align: right; line-height: 1.2; }
+  .studio .stu-bar .pos b { display: block; font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .studio .stu-bar .pos small { display: block; font-size: 12px; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; max-width: none; }
+  @media (max-width: 430px) { .studio .stu-bar { padding-left: 8px; padding-right: 8px; gap: 4px; } .studio .stu-bar button.ic { min-width: 34px; padding: 6px 4px; font-size: 17px; } .studio .stu-bar .r { gap: 6px; } .studio .stu-bar .pos b { max-width: 84px; } .studio #stuPlay { width: 56px; height: 56px; } }
+  /* Loop (Light): delene som kort, sporene i delen som en liste med brytere */
+  .studio .parts { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; margin: -2px; scroll-snap-type: x proximity; }
+  .studio .parts::-webkit-scrollbar { display: none; }
+  .studio button.part { flex: 0 0 auto; min-width: 116px; height: 74px; border-radius: 14px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 11px 13px; position: relative; overflow: hidden; text-align: left; scroll-snap-align: start; }
+  .studio button.part b { font-size: 16px; font-weight: 600; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .studio button.part span { font-size: 12px; color: var(--dim); font-weight: 400; }
+  .studio button.part.sel { box-shadow: inset 0 0 0 2px var(--cyan); }
+  .studio button.part.play { background: rgb(134 255 106 / .13); }
+  .studio button.part.play b::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--phos); margin: 0 7px 2px 0; }
+  .studio button.part.q { animation: stuq2 .6s steps(2) infinite; }
+  @keyframes stuq2 { 50% { box-shadow: inset 0 0 0 2px var(--amber); } }
+  .studio button.part.add { min-width: 74px; align-items: center; justify-content: center; font-size: 26px; font-weight: 300; color: var(--dim); background: none; box-shadow: inset 0 0 0 1.5px var(--f2); }
+  .studio .prog { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--phos); pointer-events: none; }
+  .studio .shead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: -6px; }
+  .studio .tracks { border-radius: 14px; background: var(--f1); overflow: hidden; }
+  .studio .trow { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 12px; align-items: center; padding: 10px 12px 10px 16px; min-height: 64px; position: relative; cursor: pointer; }
+  .studio .trow + .trow { box-shadow: inset 0 1px 0 var(--sep); }
+  .studio .trow.none { cursor: default; }
+  .studio .trow:active:not(.none) { background: var(--f1); }
+  .studio .trow .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  .studio .trow .tx { min-width: 0; }
+  .studio .trow .tx b { display: block; font-size: 16px; font-weight: 600; color: var(--ink); }
+  .studio .trow .tx span { display: block; font-size: 13px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .studio .trow.none .dot { background: none; box-shadow: inset 0 0 0 1.5px var(--c); }
+  .studio .trow.none .tx b { color: var(--dim); font-weight: 500; }
+  .studio .trow.off .dot, .studio .trow.off .tx { opacity: .45; }
+  .studio .trow .chev { color: var(--dim); font-size: 20px; line-height: 1; }
+  .studio .trow .prog { background: var(--c); height: 2px; }
+  .studio .trow button.add { color: var(--c); background: none; font-weight: 600; padding: 8px 4px; grid-column: 3 / 5; }
+  .studio button.sw { width: 51px; height: 31px; min-height: 0; padding: 0; border-radius: 16px; background: rgb(255 255 255 / .16); position: relative; flex: none; transition: background .2s; }
+  .studio button.sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .4); transition: transform .2s; }
+  .studio button.sw[aria-checked="true"] { background: var(--phos); }
+  .studio button.sw[aria-checked="true"]::after { transform: translateX(20px); }
+  .studio .empty { border-radius: 14px; background: linear-gradient(135deg, rgb(79 216 255 / .12), rgb(134 255 106 / .06)); padding: 16px; display: grid; gap: 8px; }
+  .studio .empty b { font-size: 17px; font-weight: 650; color: var(--ink); }
+  /* Rediger: spor og del øverst */
+  .studio .clip-head { display: grid; gap: 10px; }
+  .studio .clip-head .nav { display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .studio .clip-head .nav b { min-width: 120px; text-align: center; font-size: 17px; font-weight: 600; color: var(--ink); }
+  .studio .clip-head .nav button { background: none; font-size: 20px; min-width: 40px; color: var(--cyan); }
+  .studio .group { border-radius: 14px; background: var(--f1); padding: 12px 14px; display: grid; gap: 12px; }
+  /* matrisen (Pro), griddene og tangentene får runde hjørner */
+  .studio .mx .cell { border: 0; border-radius: 9px; background: var(--f1); font-family: var(--sf); font-size: 11px; }
+  .studio .mx .cell.has { box-shadow: inset 0 0 0 1px #2c5d77; }
+  .studio .mx .cell.off { opacity: .4; }
+  .studio .mx .sch button, .studio .mx .trh button { font-size: 12px; min-height: 34px; border-radius: 8px; }
+  .studio .mx .trh { font-size: 12px; letter-spacing: 0; }
+  .studio .dg .st { border: 0; border-radius: 5px; background: var(--f1); }
+  .studio .dg .st.beat { background: rgb(255 255 255 / .1); }
+  .studio .dg .st.x { background: #ff9d3d; } .studio .dg .st.X { background: #ffd23d; } .studio .dg .st.g { background: #6b4720; }
+  .studio .dg .rh { font-size: 12px; letter-spacing: 0; }
+  .studio .keys2 button, .studio .pads button, .studio .chords button { border: 0; border-radius: 9px; font-size: 13px; min-height: 0; min-width: 0; padding: 0 2px; }
+  .studio .chords button { padding: 12px 0; } .studio .pads button { height: 54px; }
+  .studio .keys2 button { background: var(--f1); height: 64px; }
+  .studio .keys2 button.root { background: rgb(79 216 255 / .14); }
+  .studio .keys2 button.dn { background: var(--cyan); color: var(--bg); }
+  .studio .flate, .studio .roll-wrap canvas { border-radius: 12px; border: 0; }
+  .studio .kv { font-size: 14px; gap: 10px 12px; }
+  .studio .kv output { font-size: 13px; font-variant-numeric: tabular-nums; min-width: 64px; }
+  .studio input[type=range] { accent-color: var(--cyan); }
+  .studio button.style-card { border: 0; border-radius: 14px; background: var(--f1); padding: 14px; gap: 4px; }
+  .studio button.style-card b { font-family: var(--sf); font-size: 16px; font-weight: 600; letter-spacing: 0; color: var(--ink); }
+  .studio button.style-card span { font-size: 13px; }
+  .studio button.style-card.on { background: rgb(79 216 255 / .14); box-shadow: inset 0 0 0 2px var(--cyan); }
+  .studio .card { border: 0; border-radius: 14px; background: var(--f1); padding: 14px; }
+  .studio .strip .nm { font-size: 15px; letter-spacing: 0; font-weight: 600; }
+  .studio .strip { border: 0; border-radius: 14px; background: var(--f1); padding: 12px; }
+  .studio .stu-views button { flex: 1 1 auto; min-width: 0; padding: 6px 6px; }
+  @media (max-width: 430px) { .studio .stu-views button { font-size: 13px; padding: 6px 3px; } }
+  .studio .song-row { border: 0; border-radius: 12px; background: var(--f1); padding: 8px; }
+  .studio details.opts { border: 0; border-radius: 14px; background: var(--f1); padding: 12px 14px; }
+  .studio details.opts > summary { font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--ink); font-weight: 500; }
+  .studio .sheet { background: #0b131d; border-top: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -10px 40px rgb(0 0 0 / .5); padding-top: 10px; display: flex; flex-direction: column; gap: 14px; }
+  .studio .sheet::before { content: ''; display: block; width: 38px; height: 5px; border-radius: 3px; background: var(--f2); margin: 0 auto; flex: none; }
+  .studio .sheet .shd h2 { font-size: 18px; }
+  .studio .sheet-bg { background: rgb(0 0 0 / .55); }
+  .studio .toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 45; max-width: min(92vw, 520px); padding: 10px 16px; border-radius: 12px; background: rgb(30 42 54 / .96); color: var(--ink); font-size: 14px; line-height: 1.35; box-shadow: 0 6px 24px rgb(0 0 0 / .45); transition: opacity .25s; pointer-events: none; }
+  .studio .toast.gone { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
 </style>
 <div id="pull" aria-hidden="true">Dra for å oppdatere</div>
 <main class="wrap">
   <header class="top">
     <h1>SLU-KORET</h1>
     <div class="modesw" id="modeSw" role="group" aria-label="Modus" hidden><button id="modeKor" type="button" aria-pressed="true">Kor</button><button id="modeStu" type="button" aria-pressed="false">Studio</button></div>
-    <button id="ver" type="button" class="link ver" data-ver="55" title="Last siden på nytt">v55</button>
+    <button id="ver" type="button" class="link ver" data-ver="56" title="Last siden på nytt">v56</button>
   </header>
   <div class="stage">
     <canvas id="stage" aria-label="Fire figurer som 3D-modeller, med røret, tungen, leppene og strupen synlig inni mens de synger. Trykk på en figur for å høre den stemmen alene, dra for å dreie modellene."></canvas>
@@ -2229,7 +2353,7 @@ const STUDIO = (() => {
       mix: { kor: mix0(.85, .35, .05), tr: mix0(.8, .08), ba: mix0(.75, .05), sy: mix0(.55, .1, .2), live: mix0(.85, .3, .1) },
       sy: { cut: .35, res: .7, env: .6, dec: .4, wave: 'saw' },
       master: { lvl: .85, flt: 1 },
-      scenes: [{ name: 'Scene 1', bars: 4, rep: 1, next: 'loop', ch: ['1', '6', '3', '7'], auto: {} }],
+      scenes: [{ name: 'Del 1', bars: 4, rep: 1, next: 'loop', ch: ['1', '6', '3', '7'], auto: {} }],
       clips: {}, song: [], morph: null, mods: [],
     };
   }
@@ -2250,7 +2374,7 @@ const STUDIO = (() => {
   function clipOf(tr, c) {
     c = obj(c); const len = clamp(Math.round(num(c.len, 16, MAXSTEP, 16) / 16) * 16, 16, MAXSTEP);
     const o = { len, seed: int(c.seed, 0, 99999, 1), dv: num(c.dv, 0, 1, 1), dvL: int(c.dvL, 1, 8, 2) };
-    if (c.dvR) o.dvR = 1; if (c.dvP) o.dvP = 1;
+    if (c.dvR) o.dvR = 1; if (c.dvP) o.dvP = 1; if (c.off) o.off = 1;
     if (tr === 'tr') {
       const rows = obj(c.rows); o.rows = {};
       for (const d of DRUMS) { const r = typeof rows[d] === 'string' ? rows[d].replace(/[^.xXg]/g, '.') : ''; o.rows[d] = (r + '.'.repeat(len)).slice(0, len); }
@@ -2406,6 +2530,16 @@ const STUDIO = (() => {
     return validate(st);
   }
 
+  // ── startklipp: et nytt spor begynner med noe som låter (en melodilinje, en enkel takt, en bassgang), ikke et tomt rutenett
+  function starter(tr, lines, o = {}) {
+    const R = rng(hash(o.seed || 1, 31 + tr.length));
+    if (tr === 'kor') { const SL = sylLines(lines), li = Math.min(o.li || 0, Math.max(0, SL.length - 1));
+      return clipOf(tr, { len: 64, seed: 1 + Math.floor(R() * 999), li, s0: 0, harm: o.harm || 'akkord', span: 1, notes: melodyFor(SL[li] || [], R, 'lang', 64) }); }
+    if (tr === 'tr') return clipOf(tr, { len: 16, rows: { k: 'x...x...x...x...', s: '....x.......x...', h: '..x...x...x...x.' } });
+    if (tr === 'ba') return clipOf(tr, { len: 16, fol: 1, notes: [{ s: 0, d: 4, g: 0 }, { s: 6, d: 2, g: 0 }, { s: 8, d: 4, g: 0 }, { s: 14, d: 2, g: 4 }] });
+    return clipOf(tr, { len: 16, fol: 1, notes: [0, 7, 4, 7, 0, 7, 2, 4].map((g, i) => ({ s: i * 2, d: 1, g, acc: i % 4 === 0 ? 1 : 0 })) });
+  }
+
   // ── angre og gjør om: hele studiotilstanden som øyeblikksbilder (JSON), høyst 100 nivåer
   function History(limit = 100) {
     const U = [], Rd = [];
@@ -2418,7 +2552,7 @@ const STUDIO = (() => {
   }
 
   return { SCALES, SCALE_NAMES, TRACKS, TRACK_NAMES, DRUMS, DRUM_NAMES, HARMS, NEXT, NSC, MAXSTEP, MAC, MAC_NAMES, MAC0, PRESETS, LANES, LANE_NAMES, MOD_TGT, MOD_TGT_NAMES, MOD_SHAPES, MOD_SHAPE_NAMES, MOD_RATES, PADS, PAD_NAMES, VOWELS, VOWEL_TXT, STYLES, ROMAN,
-    rng, hash, rnd, parseChord, blank, validate, clipOf, slim, snap, morphApply, modAt, zip, sylLines, splitWord, idea, History };
+    rng, hash, rnd, parseChord, blank, validate, clipOf, starter, slim, snap, morphApply, modAt, zip, sylLines, splitWord, idea, History };
 })();
 if (typeof module !== 'undefined') module.exports = STUDIO;
 
@@ -2556,14 +2690,23 @@ const STUDIO_SEQ = (() => {
   function Player(get) {
     const P = { bar: 0, slots: {}, scene: -1, sceneStart: 0, q: {}, qScene: null, song: null, fill: false, chordOv: null, log: [] };
     for (const t of M.TRACKS) P.slots[t] = { sc: -1, start: 0 };
+    // launch/stop er håndstyring av ett spor; ellers følger sporene delen som spiller (want), så klipp som lages
+    // eller slås av og på mens delen går, blir med fra neste takt i takt med resten
     P.launch = (tr, sc) => { P.q[tr] = sc; };
     P.stop = tr => { P.q[tr] = -1; };
+    P.follow = tr => { delete P.q[tr]; if (P.scene >= 0) P.slots[tr] = { ...P.slots[tr], want: P.scene }; };
     P.launchScene = sc => { P.qScene = sc; };
     P.stopAll = () => { for (const t of M.TRACKS) P.q[t] = -1; P.qScene = null; P.song = null; };
     P.playSong = () => { P.song = { i: 0, bar: 0 }; P.qScene = null; };
     function startScene(sc, st) {
       P.scene = sc; P.sceneStart = P.bar; P.log.push({ bar: P.bar, sc });
-      for (const t of M.TRACKS) { const has = !!st.clips[t + ':' + sc]; P.slots[t] = has ? { sc, start: P.bar } : { sc: -1, start: P.bar }; delete P.q[t]; }
+      for (const t of M.TRACKS) { const c = st.clips[t + ':' + sc]; P.slots[t] = { sc: c && !c.off ? sc : -1, start: P.bar, want: sc }; delete P.q[t]; }
+    }
+    function follow(st) {
+      for (const t of M.TRACKS) { const sl = P.slots[t]; if (sl.want === undefined || sl.want !== P.scene) continue;
+        const c = st.clips[t + ':' + sl.want], on = !!c && !c.off;
+        if (on && sl.sc < 0) P.slots[t] = { sc: sl.want, start: P.sceneStart, want: sl.want };
+        else if (!on && sl.sc >= 0) P.slots[t] = { sc: -1, start: P.bar, want: sl.want }; }
     }
     // går videre til neste takt og sier hva som skal spilles i den
     P.next = () => {
@@ -2584,6 +2727,7 @@ const STUDIO_SEQ = (() => {
           startScene(to, st);
         }
       }
+      follow(st);
       for (const t of Object.keys(P.q)) { const sc = P.q[t]; P.slots[t] = { sc, start: P.bar }; P.log.push({ bar: P.bar, tr: t, sc }); if (sc >= 0 && P.scene < 0) { P.scene = sc; P.sceneStart = P.bar; } delete P.q[t]; }
       const S = st.scenes[P.scene] || st.scenes[0], sceneBar = Math.max(0, P.bar - P.sceneStart);
       const chord = chordInfo(st, P.chordOv || S.ch[sceneBar % S.ch.length]);
@@ -2621,7 +2765,7 @@ const STUDIO_SEQ = (() => {
       while (S.next < ct + AHEAD) {
         const plan = player.next(), bt = beatSec(st), tb = S.next;
         for (const e of compileBar(st, plan, S.ctx)) { e.bar = plan.bar; e.time = tb + swingT(st, e.t) * bt; e.dur = (e.d || 0) * bt; S.q.push(e); }
-        S.bars.push({ bar: plan.bar, time: tb, len: 4 * bt, scene: plan.scene, chord: plan.chord, clips: Object.fromEntries(Object.entries(plan.clips).map(([k, x]) => [k, { sc: x.sc, barInClip: x.barInClip, loop: x.loop }])) });
+        S.bars.push({ bar: plan.bar, time: tb, len: 4 * bt, scene: plan.scene, sceneBar: plan.sceneBar, chord: plan.chord, clips: Object.fromEntries(Object.entries(plan.clips).map(([k, x]) => [k, { sc: x.sc, barInClip: x.barInClip, loop: x.loop }])) });
         if (S.bars.length > 16) S.bars.shift();
         if (hooks.bar) hooks.bar(plan, tb, 4 * bt);
         S.next += 4 * bt;
@@ -4699,7 +4843,7 @@ const STUDIO_ENGINE = (() => {
   const hist = M.History(100);
   function loadSt() { try { const x = JSON.parse(store.get('studio')); return x && typeof x === 'object' && Array.isArray(x.scenes) ? M.validate(x) : null; } catch (e) { return null; } }
   let saveT = 0; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => store.set('studio', JSON.stringify(st)), 250); };
-  function changed(o = {}) { EN.setState(st); save(); if (!o.quiet) render(); }
+  function changed(o = {}) { EN.setState(st); save(); if (!o.quiet) render(); else drawBar(); }
   function edit(fn, o = {}) { if (!o.merge) hist.push(st); fn(st); changed(o); }
   // et dra eller en skyver blir ett angresteg: første endring lagrer øyeblikksbildet, resten slås sammen
   const gesture = () => { let started = false; return { edit(fn, o = {}) { edit(fn, { ...o, merge: started }); started = true; }, end() { started = false; } }; };
@@ -4708,7 +4852,12 @@ const STUDIO_ENGINE = (() => {
   const redo = () => { const p = hist.redo(st); if (p) restore(p); };
   const clip = (tr = sel.tr, sc = sel.sc) => st.clips[tr + ':' + sc];
   function fixSel() { sel.sc = clamp(sel.sc, 0, st.scenes.length - 1); const c = clip(); if (!c || !c.notes || selN >= c.notes.length) selN = -1; }
-  const note = t => { msg = t; const n = $('stuMsg'); if (n) n.textContent = t; const m = $('stuMenuMsg'); if (m) m.textContent = t; };
+  // beskjeder vises kort over transportlinjen og forsvinner av seg selv
+  const toast = el('div', { class: 'toast gone', id: 'stuMsg', role: 'status', 'aria-live': 'polite' }); $('studio').append(toast);
+  let toastT = 0;
+  const note = t => { msg = t; if (t) toast.textContent = t; toast.classList.toggle('gone', !t); clearTimeout(toastT); if (t) toastT = setTimeout(() => toast.classList.add('gone'), /…$/.test(t) ? 15000 : 4200); };
+  // et nytt spor starter med noe som låter; hver del synger sin linje av teksten
+  function starterClip(tr, sc) { const L = CORE.lines ? CORE.lines() : null, lines = L && L.length ? L : G2P.parse('La la la', 'no'); return M.starter(tr, lines, { seed: 1 + Math.floor(Math.random() * 998), li: sc % lines.length }); }
 
   // ── tekst fra Kor-modus: stavelser med tekstbiter til visning
   let txtCache = null, txtLines = null;
@@ -4723,8 +4872,9 @@ const STUDIO_ENGINE = (() => {
     await ensure();
     if (E.playing) { EN.stop(); return; }
     const p = E.player, any = Object.keys(p.q).length || p.qScene !== null || p.song;
-    if (!any) p.launchScene(st.clips['kor:' + sel.sc] || st.clips['tr:' + sel.sc] ? sel.sc : 0);
+    if (!any) p.launchScene(sel.sc);
     EN.play();
+    if (!M.TRACKS.some(t => st.clips[t + ':' + sel.sc])) note('«' + st.scenes[sel.sc].name + '» er tom. Legg til et spor, så høres det med en gang.');
   }
 
   // ── modus: Kor | Studio
@@ -4743,11 +4893,11 @@ const STUDIO_ENGINE = (() => {
   addEventListener('slu-studio-load', () => { st = loadSt(); hist.clear(); if (st && E.ready) { EN.stop(); EN.setState(st); for (let v = 0; v < 4; v++) EN.swapVoice(st, v); } if (!$('studio').hidden) render(); });
 
   // ── visningene
-  // Enkel visning (standard) har fire faner; Avansert viser alt. Ny idé, Start på nytt, lagring og måling ligger i menyen.
+  // Light (standard) har fire faner og det viktigste; Pro viser alle verktøyene. Ny idé, Start på nytt, lagring og måling ligger i menyen.
   const MAAL = $('stuMaal'); // måleruten fra fase 0 vises i menyen under Avansert
   const VIEWS_E = [['matrise', 'Loop'], ['klipp', 'Rediger'], ['spill', 'Spill'], ['lyd', 'Lyd']];
   const VIEWS_A = [['matrise', 'Loop'], ['klipp', 'Rediger'], ['spill', 'Spill'], ['stemme', 'Stemmer'], ['miks', 'Miks'], ['sang', 'Sang']];
-  const menuBtn = el('button', { type: 'button', class: 'quiet sm', id: 'stuMenu', onclick: () => openMenu(), 'aria-label': 'Meny' }, '☰ Meny');
+  const menuBtn = el('button', { type: 'button', id: 'stuMenu', onclick: () => openMenu(), 'aria-label': 'Meny', title: 'Meny' }, '⋯');
   $('stuKor').closest('header').append(menuBtn);
   function render() {
     if (!st) return; fixSel();
@@ -4757,29 +4907,26 @@ const STUDIO_ENGINE = (() => {
     if (!MAAL.isConnected) { MAAL.hidden = true; $('studio').append(MAAL); }
     const body = $('stuBody'); body.textContent = ''; roll = null; grid = null;
     const root = el('div', { class: 'sv' }); body.append(root);
-    ({ matrise: vMatrix, klipp: vClip, spill: vPlay, lyd: vSound, stemme: vVoices, miks: vMix, sang: vSong })[view](root);
-    root.append(el('p', { class: 'hint', id: 'stuMsg', 'aria-live': 'polite' }, msg));
+    ({ matrise: adv ? vMatrix : vLoop, klipp: vClip, spill: vPlay, lyd: vSound, stemme: vVoices, miks: vMix, sang: vSong })[view](root);
     drawBar();
   }
   function setAdv(a) { adv = a; store.set('studio-avansert', a ? '1' : '0'); render(); }
 
-  // ── transportlinjen nederst
+  // ── transportlinjen nederst: angre til venstre, stor spilleknapp i midten, hvor du er og tempo til høyre
   function drawBar() {
     const b = $('stuBar'); if (!st) return;
     if (b.dataset.adv !== String(adv)) { b.textContent = ''; b.dataset.adv = String(adv); }
     if (!b.firstChild) {
-      b.append(...[
-        el('button', { type: 'button', id: 'stuPlay', class: 'primary', onclick: togglePlay, 'aria-label': 'Spill eller stopp' }, '▶'),
-        el('div', { class: 'pos', id: 'stuPos' }, '1.1', el('small', {}, '')),
-        el('div', { class: 'bpm' }, btn('−', () => bpmBy(-1), 'quiet', { 'aria-label': 'Saktere' }), el('span', { id: 'stuBpm', onclick: openTempo, role: 'button', tabindex: '0' }, ''), btn('+', () => bpmBy(1), 'quiet', { 'aria-label': 'Raskere' })),
-        btn('↶', undo, 'quiet', { 'aria-label': 'Angre', id: 'stuUndo' }), btn('↷', redo, 'quiet', { 'aria-label': 'Gjør om', id: 'stuRedo' }),
-        adv ? btn('●', toggleRec, 'quiet', { id: 'stuRec', 'aria-label': 'Ta opp det du hører' }) : null, adv ? btn('Fang', fang, 'quiet', { id: 'stuFang', 'aria-label': 'Gjør det du spilte på tangentene til et korklipp' }) : null].filter(Boolean));
+      b.append(
+        el('div', { class: 'l' }, btn('↶', undo, 'ic', { 'aria-label': 'Angre', id: 'stuUndo' }), btn('↷', redo, 'ic', { 'aria-label': 'Gjør om', id: 'stuRedo' }),
+          adv ? btn('●', toggleRec, 'ic', { id: 'stuRec', 'aria-label': 'Ta opp det du hører' }) : null),
+        el('button', { type: 'button', id: 'stuPlay', onclick: togglePlay }, '▶'),
+        el('div', { class: 'r' }, el('div', { class: 'pos', id: 'stuPos' }, el('b', {}, ''), el('small', {}, '')), btn('', openTempo, 'bpm', { id: 'stuBpm', 'aria-label': 'Tempo' })));
     }
-    $('stuPlay').textContent = E.playing ? '■' : '▶'; $('stuPlay').className = E.playing ? 'hot' : 'primary';
-    $('stuBpm').textContent = st.bpm; if ($('stuRec')) $('stuRec').className = E.rec ? 'hot' : 'quiet';
+    const pl = $('stuPlay'); pl.textContent = E.playing ? '■' : '▶'; pl.className = E.playing ? 'on' : ''; pl.setAttribute('aria-label', E.playing ? 'Stopp' : 'Spill');
+    $('stuBpm').textContent = st.bpm + ' bpm'; if ($('stuRec')) $('stuRec').className = 'ic' + (E.rec ? ' hot' : '');
+    $('stuUndo').disabled = !hist.canUndo; $('stuRedo').disabled = !hist.canRedo;
   }
-  const bpmG = gesture();
-  function bpmBy(d) { bpmG.edit(s => { s.bpm = clamp(s.bpm + d, 50, 190); }, { quiet: true }); clearTimeout(bpmBy.t); bpmBy.t = setTimeout(bpmG.end, 900); drawBar(); }
   async function toggleRec() {
     await ensure();
     if (E.rec) { const r = await EN.recStop(); drawBar(); if (!r) return note('Opptaket kunne ikke lagres.'); note(`Opptaket er ${Math.round(r.secs)} s. Lagrer …`); try { await CORE.saveFile('slu-studio-opptak.' + r.ext, r.blob); note(`Lagret opptaket (${Math.round(r.secs)} s, ${(r.blob.size / 1e6).toFixed(1)} MB).`); } catch (e) { note(e && e.code === 'declined' ? 'Lagring avbrutt.' : 'Kunne ikke lagre filen her.'); } return; }
@@ -4788,7 +4935,7 @@ const STUDIO_ENGINE = (() => {
   }
   // Fang: det du sist spilte på tangentene blir et korklipp med de samme stavelsene
   function fang() {
-    const F = E.fang.slice(); if (!F.length) return note('Spill noe på tangentene under «Spill» først, så kan det fanges.');
+    const F = E.fang.slice(); if (!F.length) return note('Spill noe på tangentene først, så kan det fanges.');
     const bt = Q.beatSec(st), w = EN.where(); let pts;
     if (w && F.some(f => f.beat !== null)) { const now = w.bar * 4 + w.beat; pts = F.filter(f => f.beat !== null && f.beat >= now - 16).map(f => ({ ...f, b: f.beat })); }
     else { const last = F[F.length - 1].t, xs = F.filter(f => f.t >= last - 16 * bt); pts = xs.map(f => ({ ...f, b: (f.t - xs[0].t) / bt })); }
@@ -4806,7 +4953,7 @@ const STUDIO_ENGINE = (() => {
   // ── ark som glir opp nedenfra
   function openSheet(title, build, o = {}) {
     const S = $('stuSheet'); S.textContent = ''; S.hidden = false; $('stuSheetBg').hidden = false;
-    S.append(el('div', { class: 'shd' }, el('h2', {}, title), o.noClose ? null : btn('Lukk', closeSheet, 'quiet sm')));
+    S.append(el('div', { class: 'shd' }, el('h2', {}, title), o.noClose ? null : btn('Ferdig', closeSheet, 'link')));
     build(S); S.scrollTop = 0;
   }
   function closeSheet() { if (MAAL.parentNode !== $('studio')) { MAAL.hidden = true; $('studio').append(MAAL); } $('stuSheet').hidden = true; $('stuSheetBg').hidden = true; $('stuSheet').textContent = ''; }
@@ -4825,19 +4972,19 @@ const STUDIO_ENGINE = (() => {
   // ── startark: tekst og stilkort gir en ferdig loop
   function openIdea(first) {
     let style = 'kirkerave', root = (2 + (CORE.key ? CORE.key() : 0) + 120) % 12;
-    openSheet('Ny idé', S => {
+    openSheet('Lag en loop av teksten', S => {
       const L = CORE.lines ? CORE.lines() : [], prev = L && L.length ? L.slice(0, 3).map(l => l.text).join(' / ') : 'Ingen tekst ennå';
-      S.append(el('p', {}, 'Koret synger teksten fra Kor-modus: ', el('b', { style: 'color:var(--ink)' }, prev)), el('p', { class: 'hint' }, 'Velg en stil. Du får fire deler (intro, vers, refreng, bro) som du kan bytte mellom.'));
+      S.append(el('p', { class: 'hint' }, 'Koret synger teksten fra Kor-modus: ', el('b', { style: 'color:var(--ink);font-weight:500' }, prev)), el('p', { class: 'hint' }, 'Velg en stil. Du får fire deler – intro, vers, refreng og bro – som du kan bytte mellom og endre.'));
       const cards = el('div', { class: 'cards' });
       for (const [k, S0] of Object.entries(M.STYLES)) cards.append(el('button', { type: 'button', class: 'style-card' + (k === style ? ' on' : ''), onclick: e => { style = k; for (const c of cards.children) c.classList.remove('on'); e.currentTarget.classList.add('on'); } }, el('b', {}, S0.name), el('span', {}, S0.sub + ' · ' + S0.bpm + ' bpm')));
-      S.append(cards, el('div', { class: 'row' }, el('label', {}, 'Toneart ', sel_(NOTE.map((n, i) => [i, n]), root, v => { root = +v; }))));
+      S.append(cards, el('div', { class: 'row' }, el('label', {}, 'Toneart', sel_(NOTE.map((n, i) => [i, n]), root, v => { root = +v; }, 'sm'))));
       S.append(el('div', { class: 'row' }, el('button', { type: 'button', class: 'primary', onclick: () => {
         const was = st && Object.keys(st.clips).length; if (was) hist.push(st);
         st = M.idea(L && L.length ? L : G2P.parse('La la la', 'no'), style, { seed: 1 + Math.floor(Math.random() * 998), root, bpm: CORE.bpm && CORE.bpm() ? CORE.bpm() : undefined });
         changed({ quiet: true }); if (E.ready) for (let v = 0; v < 4; v++) EN.swapVoice(st, v);
         sel = { tr: 'kor', sc: 1 }; selN = -1; view = 'matrise'; closeSheet(); render();
-        ensure().then(() => { if (E.playing) EN.stop(); E.player.launchScene(1); EN.play(); note('Spiller verset. Trykk på «▶ Refreng» for å bytte del.'); }).catch(() => {});
-      } }, 'Lag'), first ? btn('Start med tomt studio', () => { closeSheet(); render(); note('Tomt studio. Trykk to ganger i en rute i Loop for å lage et klipp.'); }) : null));
+        ensure().then(() => { if (E.playing) EN.stop(); E.player.launchScene(1); EN.play(); note('Spiller verset. Trykk på en annen del for å bytte.'); }).catch(() => {});
+      } }, 'Lag loopen'), first ? btn('Start med tomt studio', () => { closeSheet(); sel = { tr: 'kor', sc: 0 }; render(); note('Legg til et spor i delen, så hører du det med en gang.'); }) : null));
     }, { noClose: first });
   }
   function openTempo() {
@@ -4848,7 +4995,52 @@ const STUDIO_ENGINE = (() => {
     });
   }
 
-  // ── matrisen
+  // ── Loop (Light): delene som kort øverst, sporene i valgt del som en liste. Bryteren slår sporet av og på (det
+  //    huskes), et trykk på raden åpner det. Et tomt spor får et forslag som låter, og høres med en gang.
+  const newPart = s => ({ name: 'Del ' + (s.scenes.length + 1), bars: 4, rep: 1, next: 'loop', ch: s.scenes[s.scenes.length - 1].ch.slice(), auto: {} });
+  function partSub(i) { const n = M.TRACKS.filter(t => st.clips[t + ':' + i] && !st.clips[t + ':' + i].off).length; return n ? `${n} spor · ${takter(st.scenes[i].bars)}` : 'Tom'; }
+  function pickPart(i) { sel.sc = i; selN = -1; followSc = i; if (E.ready && E.playing) E.player.launchScene(i); render(); }
+  function openEditor(tr, sc) { sel = { tr, sc }; selN = -1; page = 0; view = 'klipp'; store.set('studio-visning', view); render(); scrollTo(0, 0); }
+  function addTrack(tr, sc) {
+    edit(s => { s.clips[tr + ':' + sc] = starterClip(tr, sc); });
+    ensure().then(() => { if (!E.playing) { E.player.launchScene(sc); EN.play(); } else if (E.player.scene === sc) E.player.follow(tr); }).catch(() => {});
+    note(`${M.TRACK_NAMES[tr]} er lagt til. Trykk på raden for å endre det.`);
+  }
+  function toggleTrack(tr, sc) {
+    edit(s => { const x = s.clips[tr + ':' + sc]; if (x.off) delete x.off; else x.off = 1; });
+    if (E.ready && E.playing && E.player.scene === sc) E.player.follow(tr);
+  }
+  function trackRow(tr, sc) {
+    const k = tr + ':' + sc, c = st.clips[k], on = !!c && !c.off, nm = M.TRACK_NAMES[tr];
+    return el('div', { class: 'trow' + (c ? '' : ' none') + (c && c.off ? ' off' : ''), style: '--c:' + TCOL[tr], 'data-k': k, role: c ? 'button' : null, tabindex: c ? '0' : null, 'aria-label': c ? 'Endre ' + nm : null,
+        onclick: c ? () => openEditor(tr, sc) : null, onkeydown: c ? e => { if (e.key === 'Enter') openEditor(tr, sc); } : null },
+      el('i', { class: 'dot' }), el('div', { class: 'tx' }, el('b', {}, nm), el('span', {}, c ? (c.off ? 'Av · ' : '') + (subOf(tr, c) || 'Ingen toner ennå') : 'Tomt')),
+      c ? el('button', { type: 'button', class: 'sw', role: 'switch', 'aria-checked': String(on), 'aria-label': nm + (on ? ' er på' : ' er av'), onclick: e => { e.stopPropagation(); toggleTrack(tr, sc); } })
+        : btn('+ Legg til', e => { e.stopPropagation(); addTrack(tr, sc); }, 'add', { 'aria-label': 'Legg til ' + nm }),
+      c ? el('span', { class: 'chev', 'aria-hidden': 'true' }, '›') : null, el('i', { class: 'prog' }));
+  }
+  const takter = n => n === 1 ? '1 takt' : n + ' takter';
+  function subOf(tr, c) {
+    if (tr === 'kor') return cellText(tr, c);
+    if (tr === 'tr') { const d = M.DRUMS.filter(d => /[xXg]/.test(c.rows[d])).map(d => M.DRUM_NAMES[d].toLowerCase()).join(', '); return d ? d[0].toUpperCase() + d.slice(1) : ''; }
+    return c.notes.length ? `${c.notes.length} toner · ${takter(c.len / 16)}` : '';
+  }
+  let followSc = -1;
+  function vLoop(R) {
+    if (!Object.keys(st.clips).length) R.append(el('div', { class: 'empty' }, el('b', {}, 'Et tomt studio'),
+      el('p', { class: 'hint' }, 'Lag en ferdig loop av teksten, eller bygg selv: legg til kor, trommer, bass eller syre i delen under.'),
+      el('div', { class: 'row' }, btn('Lag en loop av teksten', () => openIdea(false), 'primary'))));
+    const parts = el('div', { class: 'parts' });
+    st.scenes.forEach((S, i) => parts.append(el('button', { type: 'button', class: 'part' + (i === sel.sc ? ' sel' : ''), 'data-sc': i, 'aria-pressed': String(i === sel.sc), onclick: () => pickPart(i) },
+      el('b', {}, S.name), el('span', {}, partSub(i)), el('i', { class: 'prog' }))));
+    if (st.scenes.length < M.NSC) parts.append(el('button', { type: 'button', class: 'part add', 'aria-label': 'Ny del', onclick: () => { edit(s => s.scenes.push(newPart(s))); pickPart(st.scenes.length - 1); } }, '+'));
+    R.append(parts);
+    R.append(el('div', { class: 'shead' }, el('h2', {}, st.scenes[sel.sc].name), btn('Endre delen', () => openScene(sel.sc), 'link')));
+    const list = el('div', { class: 'tracks' }); for (const tr of M.TRACKS) list.append(trackRow(tr, sel.sc)); R.append(list);
+    requestAnimationFrame(() => { const b = parts.querySelector('.sel'); if (b && (b.offsetLeft + b.offsetWidth > parts.scrollLeft + parts.clientWidth || b.offsetLeft < parts.scrollLeft)) parts.scrollLeft = b.offsetLeft - 8; });
+  }
+
+  // ── matrisen (Pro)
   function cellText(tr, c) {
     if (!c) return '';
     if (tr === 'kor') { const n = c.notes.filter(x => !x.mel).slice(0, 6); return n.map((x, i) => sylTxt(c.li, (c.s0 || 0) + i)).join(' ') + (c.notes.length > 6 ? ' …' : ''); }
@@ -4859,13 +5051,12 @@ const STUDIO_ENGINE = (() => {
   function vMatrix(R) {
     if (adv) R.append(el('div', { class: 'row' },
       el('button', { type: 'button', class: editMode ? 'on sm' : 'quiet sm', onclick: () => { editMode = !editMode; render(); } }, editMode ? 'Rediger: på' : 'Rediger'),
-      st.scenes.length < M.NSC ? btn('+ Scene', () => { edit(s => s.scenes.push({ name: 'Scene ' + (s.scenes.length + 1), bars: 4, rep: 1, next: 'loop', ch: s.scenes[s.scenes.length - 1].ch.slice(), auto: {} })); }, 'quiet sm') : null,
+      st.scenes.length < M.NSC ? btn('+ Del', () => { edit(s => s.scenes.push(newPart(s))); }, 'quiet sm') : null,
       btn('Stopp alt', () => { if (E.ready) { E.player.stopAll(); } }, 'quiet sm')));
-    if (!adv && st.scenes.length < M.NSC) R.append(el('div', { class: 'row' }, btn('+ Ny del', () => { edit(s => s.scenes.push({ name: 'Del ' + (s.scenes.length + 1), bars: 4, rep: 1, next: 'loop', ch: s.scenes[s.scenes.length - 1].ch.slice(), auto: {} })); }, 'quiet sm')));
-    R.append(el('p', { class: 'hint' }, adv && editMode ? 'Trykk på et klipp for å åpne det, eller på en tom rute for å lage et nytt. Trykk på en del for navn, lengde, akkorder og automasjon.' : adv ? 'Trykk ▶ på en del for å bytte dit. Trykk på en rute for å slå sporet av eller på; to trykk åpner den. Hold på en del for innstillinger.' : 'Trykk ▶ på en del for å bytte dit. Trykk på en rute for å slå sporet av eller på. To trykk åpner den for redigering.'));
+    R.append(el('p', { class: 'hint' }, editMode ? 'Trykk på et klipp for å åpne det, eller på en tom rute for å lage et. Trykk på en del for innstillingene.' : 'Trykk på en rute for å starte eller stoppe sporet, to ganger for å åpne det. Hold på en del for innstillingene.'));
     const tb = el('table'), hr = el('tr', {}, el('th', { class: 'trh' }, ''));
     st.scenes.forEach((S, i) => {
-      let lp = 0; const b = el('button', { type: 'button', class: 'quiet', 'data-sc': i, title: S.name, onpointerdown: () => { if (adv) lp = setTimeout(() => { lp = -1; openScene(i); }, 520); }, onpointerup: () => clearTimeout(lp), onpointerleave: () => clearTimeout(lp),
+      let lp = 0; const b = el('button', { type: 'button', class: 'quiet', 'data-sc': i, title: S.name, onpointerdown: () => { lp = setTimeout(() => { lp = -1; openScene(i); }, 520); }, onpointerup: () => clearTimeout(lp), onpointerleave: () => clearTimeout(lp),
         onclick: () => { if (lp === -1) return; if (editMode) return openScene(i); sel.sc = i; ensure().then(() => { E.player.launchScene(i); if (!E.playing) EN.play(); }); } }, '▶ ' + S.name);
       hr.append(el('th', { class: 'sch' }, b));
     });
@@ -4874,7 +5065,7 @@ const STUDIO_ENGINE = (() => {
       const row = el('tr', {}, el('th', { class: 'trh' }, el('button', { type: 'button', class: 'quiet', onclick: () => { if (E.ready) E.player.stop(tr); }, title: 'Stopp ' + M.TRACK_NAMES[tr] }, M.TRACK_NAMES[tr] + ' ■')));
       st.scenes.forEach((S, i) => {
         const c = st.clips[tr + ':' + i], k = tr + ':' + i;
-        const b = el('button', { type: 'button', class: 'cell ' + tr + (c ? ' has' : '') + (sel.tr === tr && sel.sc === i ? ' sel' : ''), 'data-k': k, onclick: () => {
+        const b = el('button', { type: 'button', class: 'cell ' + tr + (c ? ' has' : '') + (c && c.off ? ' off' : '') + (sel.tr === tr && sel.sc === i ? ' sel' : ''), 'data-k': k, onclick: () => {
           const now = performance.now(), dbl = lastTap.k === k && now - lastTap.t < 380;
           // et dobbelttrykk åpner klippet; det første trykket sin start eller stopp angres
           if (dbl) lastTap.cancel = true;
@@ -4882,7 +5073,7 @@ const STUDIO_ENGINE = (() => {
           const tap = lastTap = { k, t: now, q: E.ready ? E.player.q[tr] : undefined, pl: E.playing };
           if (editMode || dbl || !c) {
             if (!c && !editMode && !dbl) { if (E.ready) E.player.stop(tr); return; }
-            if (!c) edit(s => { s.clips[k] = M.clipOf(tr, tr === 'tr' ? { rows: { k: 'x...x...x...x...' } } : { notes: [] }); });
+            if (!c) edit(s => { s.clips[k] = starterClip(tr, i); });
             sel = { tr, sc: i }; selN = -1; view = 'klipp'; render(); return;
           }
           sel = { tr, sc: i };
@@ -4895,21 +5086,21 @@ const STUDIO_ENGINE = (() => {
     }
     R.append(el('div', { class: 'mx' }, tb));
     const sc = st.scenes[sel.sc];
-    if (adv) R.append(el('p', { class: 'hint' }, `Akkorder i «${sc.name}»: ${sc.ch.map(c => { const p = M.parseChord(c); return M.ROMAN[p.d - 1] + ({ 7: '7', s: 'sus', 9: 'add9' }[p.x] || ''); }).join(' – ')} · ${M.SCALE_NAMES[st.scale]} i ${NOTE[st.root]}`));
+    R.append(el('p', { class: 'hint' }, `Akkorder i «${sc.name}»: ${sc.ch.map(c => { const p = M.parseChord(c); return M.ROMAN[p.d - 1] + ({ 7: '7', s: 'sus', 9: 'add9' }[p.x] || ''); }).join(' – ')} · ${M.SCALE_NAMES[st.scale]} i ${NOTE[st.root]}`));
   }
   // sceneinnstillinger: navn, lengde, følgehandling, akkorder per takt og automasjon per takt
   function openScene(i) {
     const S0 = st.scenes[i];
-    openSheet('Scene: ' + S0.name, Sh => {
+    openSheet('Delen', Sh => {
       const draw = () => {
         while (Sh.children.length > 1) Sh.lastChild.remove(); const S = st.scenes[i];
-        const name = el('input', { type: 'text', value: S.name, maxlength: 24, style: 'flex:1;min-width:120px;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:8px;font:inherit' });
-        name.onchange = () => edit(s => { s.scenes[i].name = name.value.trim() || 'Scene ' + (i + 1); }, { quiet: true });
+        const name = el('input', { type: 'text', value: S.name, maxlength: 24, 'aria-label': 'Navn på delen', style: 'flex:1;min-width:140px;background:var(--f1);color:var(--ink);border:0;border-radius:10px;padding:11px 12px;font:inherit;font-size:16px' });
+        name.onchange = () => edit(s => { s.scenes[i].name = name.value.trim() || 'Del ' + (i + 1); });
         Sh.append(el('div', { class: 'row' }, name));
         Sh.append(el('div', { class: 'row' },
           el('label', {}, 'Takter ', sel_([1, 2, 4, 8, 16].map(n => [n, n]), S.bars, v => { edit(s => { const sc = s.scenes[i]; sc.bars = +v; }, { quiet: true }); draw(); })),
-          el('label', {}, 'Ganger ', sel_([1, 2, 3, 4, 8].map(n => [n, n]), S.rep, v => edit(s => { s.scenes[i].rep = +v; }, { quiet: true }))),
-          el('label', {}, 'Deretter ', sel_([['loop', 'gjenta'], ['neste', 'neste scene'], ['forrige', 'forrige scene'], ['første', 'første scene'], ['tilfeldig', 'tilfeldig scene']], S.next, v => edit(s => { s.scenes[i].next = v; }, { quiet: true })))));
+          adv ? el('label', {}, 'Ganger ', sel_([1, 2, 3, 4, 8].map(n => [n, n]), S.rep, v => edit(s => { s.scenes[i].rep = +v; }, { quiet: true }))) : null,
+          el('label', {}, 'Deretter ', sel_([['loop', 'gjenta delen'], ['neste', 'neste del'], ['forrige', 'forrige del'], ['første', 'første del'], ['tilfeldig', 'en tilfeldig del']], S.next, v => edit(s => { s.scenes[i].next = v; }, { quiet: true })))));
         Sh.append(el('h3', {}, 'Akkorder, én per takt'));
         const chRow = el('div', { class: 'row' });
         for (let b = 0; b < Math.max(S.ch.length, 1); b++) {
@@ -4917,21 +5108,21 @@ const STUDIO_ENGINE = (() => {
           chRow.append(sel_([1, 2, 3, 4, 5, 6, 7].flatMap(d => [['', ''], ['7', '7'], ['s', 'sus'], ['9', 'add9']].map(([x, t]) => [d + x, M.ROMAN[d - 1] + t])), p.d + p.x, v => edit(s => { s.scenes[i].ch[b] = v; }, { quiet: true })));
         }
         chRow.append(btn('+', () => { edit(s => { if (s.scenes[i].ch.length < 16) s.scenes[i].ch.push(s.scenes[i].ch[s.scenes[i].ch.length - 1]); }); draw(); }, 'quiet sm'), S.ch.length > 1 ? btn('−', () => { edit(s => { s.scenes[i].ch.pop(); }); draw(); }, 'quiet sm') : null);
-        Sh.append(chRow, el('p', { class: 'hint' }, 'Koret, bassen og syrelinjen følger akkordene. Romertallene er trinn i skalaen.'));
-        Sh.append(el('h3', {}, 'Automasjon per takt'), el('p', { class: 'hint' }, 'Trykk på en rute for å skru verdien opp (0, ¼, ½, ¾, full). Hold for å fjerne banen.'));
-        for (const l of M.LANES) {
+        Sh.append(chRow, el('p', { class: 'hint' }, 'Koret, bassen og syren følger akkordene. Romertallene er trinn i skalaen.'));
+        if (adv) Sh.append(el('h3', {}, 'Automasjon per takt'), el('p', { class: 'hint' }, 'Trykk på en rute for å skru verdien opp (0, ¼, ½, ¾, full). Hold for å fjerne banen.'));
+        if (adv) for (const l of M.LANES) {
           const row = el('div', { class: 'row', style: 'gap:3px' }, el('span', { style: 'width:52px;font-size:11px' }, M.LANE_NAMES[l])), a = S.auto[l] || [];
           for (let b = 0; b < S.bars; b++) {
             const v = a.length ? a[b % a.length] : null; let lp = 0;
-            row.append(el('button', { type: 'button', class: 'sm quiet', style: `width:30px;padding:0;height:30px;background:linear-gradient(to top, ${v === null ? 'transparent' : 'var(--cyan)'} ${(v || 0) * 100}%, transparent 0)`,
+            row.append(el('button', { type: 'button', class: 'sm quiet', style: `width:30px;padding:0;height:30px;min-height:0;border-radius:6px;background:linear-gradient(to top, ${v === null ? 'transparent' : 'var(--cyan)'} ${(v || 0) * 100}%, transparent 0)`,
               onpointerdown: () => { lp = setTimeout(() => { lp = -1; edit(s => { delete s.scenes[i].auto[l]; }, { quiet: true }); draw(); }, 520); }, onpointerup: () => clearTimeout(lp),
               onclick: () => { if (lp === -1) return; edit(s => { const A = s.scenes[i].auto[l] ? s.scenes[i].auto[l].slice() : Array(S.bars).fill(l === 'f' ? 1 : 0); while (A.length < S.bars) A.push(A[A.length - 1]); A[b] = Math.round(((A[b] || 0) + .25) * 4) / 4 > 1 ? 0 : Math.round(((A[b] || 0) + .25) * 4) / 4; s.scenes[i].auto[l] = A.slice(0, Math.max(S.bars, 1)); }, { quiet: true }); draw(); } }));
           }
           Sh.append(row);
         }
         Sh.append(el('div', { class: 'row' },
-          st.scenes.length < M.NSC ? btn('Dupliser scenen', () => { edit(s => { const n = s.scenes.length; s.scenes.push({ ...JSON.parse(JSON.stringify(s.scenes[i])), name: s.scenes[i].name + ' 2' }); for (const t of M.TRACKS) if (s.clips[t + ':' + i]) s.clips[t + ':' + n] = JSON.parse(JSON.stringify(s.clips[t + ':' + i])); }); closeSheet(); }, 'quiet sm') : null,
-          st.scenes.length > 1 ? btn('Slett scenen', e => { const b = e.currentTarget; if (b.textContent !== 'Sikker?') { b.textContent = 'Sikker?'; return; } edit(s => { s.scenes.splice(i, 1); const C = {}; for (const [k, c] of Object.entries(s.clips)) { const [t, x] = k.split(':'); const n = +x; if (n === i) continue; C[t + ':' + (n > i ? n - 1 : n)] = c; } s.clips = C; s.song = s.song.filter(e => e.sc !== i).map(e => ({ ...e, sc: e.sc > i ? e.sc - 1 : e.sc })); }); closeSheet(); }, 'quiet sm') : null));
+          st.scenes.length < M.NSC ? btn('Dupliser delen', () => { edit(s => { const n = s.scenes.length; s.scenes.push({ ...JSON.parse(JSON.stringify(s.scenes[i])), name: s.scenes[i].name + ' 2' }); for (const t of M.TRACKS) if (s.clips[t + ':' + i]) s.clips[t + ':' + n] = JSON.parse(JSON.stringify(s.clips[t + ':' + i])); }); closeSheet(); }, 'quiet sm') : null,
+          st.scenes.length > 1 ? btn('Slett delen', e => { const b = e.currentTarget; if (b.textContent !== 'Sikker?') { b.textContent = 'Sikker?'; return; } edit(s => { s.scenes.splice(i, 1); const C = {}; for (const [k, c] of Object.entries(s.clips)) { const [t, x] = k.split(':'); const n = +x; if (n === i) continue; C[t + ':' + (n > i ? n - 1 : n)] = c; } s.clips = C; s.song = s.song.filter(e => e.sc !== i).map(e => ({ ...e, sc: e.sc > i ? e.sc - 1 : e.sc })); }); closeSheet(); }, 'quiet sm') : null));
       };
       draw();
     });
@@ -4943,25 +5134,35 @@ const STUDIO_ENGINE = (() => {
   const HARM_OPTS = [['akkord', 'Melodi over klang'], ['firstemt', 'Firstemt, alle synger ordene'], ['unison', 'Unison, alle synger melodien'], ['terts', 'To stemmer i terts']];
   const lineName = (i, l) => { const L = CORE.lines ? CORE.lines() : null, t = L && L[i] && L[i].text ? L[i].text : l.map(x => x.txt).join(' '); return t.length > 22 ? t.slice(0, 21) + '…' : t; };
   function vClip(R) {
-    const head = el('div', { class: 'clip-head' });
-    for (const t of M.TRACKS) head.append(el('button', { type: 'button', class: 'sm ' + (sel.tr === t ? 'on' : 'quiet'), onclick: () => { sel.tr = t; selN = -1; page = 0; render(); } }, M.TRACK_NAMES[t]));
-    head.append(btn('◀', () => { sel.sc = (sel.sc - 1 + st.scenes.length) % st.scenes.length; selN = -1; page = 0; render(); }, 'quiet sm', { 'aria-label': 'Forrige scene' }), el('b', { style: 'font-size:12px;color:var(--ink)' }, st.scenes[sel.sc].name), btn('▶', () => { sel.sc = (sel.sc + 1) % st.scenes.length; selN = -1; page = 0; render(); }, 'quiet sm', { 'aria-label': 'Neste scene' }));
+    const head = el('div', { class: 'clip-head' }), seg = el('div', { class: 'seg', role: 'tablist', 'aria-label': 'Spor' });
+    for (const t of M.TRACKS) seg.append(el('button', { type: 'button', role: 'tab', 'aria-selected': String(sel.tr === t), class: sel.tr === t ? 'on' : '', onclick: () => { sel.tr = t; selN = -1; page = 0; render(); } }, M.TRACK_NAMES[t]));
+    const go = d => { sel.sc = (sel.sc + d + st.scenes.length) % st.scenes.length; selN = -1; page = 0; render(); };
+    head.append(seg, el('div', { class: 'nav' }, st.scenes.length > 1 ? btn('‹', () => go(-1), '', { 'aria-label': 'Forrige del' }) : null, el('b', {}, st.scenes[sel.sc].name), st.scenes.length > 1 ? btn('›', () => go(1), '', { 'aria-label': 'Neste del' }) : null));
     R.append(head);
-    const c = clip();
+    const c = clip(), nm = M.TRACK_NAMES[sel.tr];
     if (!c) {
-      R.append(el('p', {}, 'Ingen klipp her ennå.'), el('div', { class: 'row' }, btn('Lag klipp', () => edit(s => { s.clips[sel.tr + ':' + sel.sc] = M.clipOf(sel.tr, sel.tr === 'tr' ? { rows: { k: 'x...x...x...x...' } } : { notes: [] }); }), 'primary'),
-        ...st.scenes.map((S, i) => st.clips[sel.tr + ':' + i] ? btn('Kopier fra ' + S.name, () => edit(s => { s.clips[sel.tr + ':' + sel.sc] = JSON.parse(JSON.stringify(s.clips[sel.tr + ':' + i])); }), 'quiet sm') : null)));
+      R.append(el('div', { class: 'empty' }, el('b', {}, `Ingen ${nm.toLowerCase()} i «${st.scenes[sel.sc].name}» ennå`),
+        el('p', { class: 'hint' }, 'Du får et forslag som låter, og kan endre det etterpå.'),
+        el('div', { class: 'row' }, btn('Legg til ' + nm.toLowerCase(), () => addTrack(sel.tr, sel.sc), 'primary'),
+          ...st.scenes.map((S, i) => st.clips[sel.tr + ':' + i] ? btn('Kopier fra ' + S.name, () => edit(s => { s.clips[sel.tr + ':' + sel.sc] = JSON.parse(JSON.stringify(s.clips[sel.tr + ':' + i])); }), 'sm') : null))));
       return;
     }
     const k = sel.tr + ':' + sel.sc;
-    R.append(el('div', { class: 'row' },
-      el('label', {}, 'Lengde ', sel_([[16, '1 takt'], [32, '2 takter'], [48, '3 takter'], [64, '4 takter']], c.len, v => edit(s => { const x = s.clips[k], n = +v; if (x.rows) { for (const d of M.DRUMS) x.rows[d] = (x.rows[d].repeat(Math.ceil(n / x.len))).slice(0, n); } else x.notes = x.notes.filter(q => q.s < n).map(q => ({ ...q, d: Math.min(q.d, n - q.s) })); x.len = n; page = 0; }))),
+    if (!adv) {
+      // Light: det som former klippet mest, og resten bak «Mer»
+      const g = el('div', { class: 'row' });
+      if (sel.tr === 'kor') { const T = text(); g.append(
+        el('label', {}, 'Linje', sel_(T.map((l, i) => [i, (i + 1) + ': ' + lineName(i, l)]), Math.min(c.li, T.length - 1), v => edit(s => { s.clips[k].li = +v; }), 'sm')),
+        el('label', {}, 'Stemmer', sel_(HARM_OPTS, c.harm, v => edit(s => { s.clips[k].harm = v; }), 'sm'))); }
+      g.append(btn('Nytt forslag', () => dice(k), 'sm', { title: 'Lager en ny variant av klippet. Angre med ↶.' }), btn('Mer …', () => openClipMenu(k), 'sm'));
+      R.append(g);
+      if (c.off) R.append(el('div', { class: 'row' }, el('span', { class: 'hint' }, `${nm} er slått av i denne delen.`), btn('Slå på', () => toggleTrack(sel.tr, sel.sc), 'sm on')));
+    } else R.append(el('div', { class: 'row' },
+      el('label', {}, 'Lengde ', sel_(LEN_OPTS, c.len, v => setLen(k, +v), 'sm')),
       btn('Terning', () => dice(k), 'quiet sm', { title: 'Nytt forslag for alt som ikke er låst' }),
-      !adv ? null : sel_([['', 'Forvandle …'], ...(sel.tr === 'tr' ? [['euklid', 'Euklid på rad …'], ['halv', 'Halv tetthet'], ['skift', 'Skyv ett steg']] : [['omkast', 'Omkast tonene'], ['speil', 'Speil opp/ned'], ['hakk', 'Hakk opp i åttedeler'], ['opp', 'Ett trinn opp'], ['ned', 'Ett trinn ned'], ['legato', 'Bind sammen'], ['dobbel', 'Gjenta til dobbel lengde']])], '', v => { if (v) transform(k, v); }),
+      sel_([['', 'Forvandle …'], ...(sel.tr === 'tr' ? [['euklid', 'Euklid på rad …'], ['halv', 'Halv tetthet'], ['skift', 'Skyv ett steg']] : [['omkast', 'Omkast tonene'], ['speil', 'Speil opp/ned'], ['hakk', 'Hakk opp i åttedeler'], ['opp', 'Ett trinn opp'], ['ned', 'Ett trinn ned'], ['legato', 'Bind sammen'], ['dobbel', 'Gjenta til dobbel lengde']])], '', v => { if (v) transform(k, v); }, 'sm'),
+      el('button', { type: 'button', class: 'sm ' + (c.off ? 'quiet' : 'on'), onclick: () => toggleTrack(sel.tr, sel.sc) }, c.off ? 'Av' : 'På'),
       btn('Slett klipp', e => { const b = e.currentTarget; if (b.textContent !== 'Sikker?') { b.textContent = 'Sikker?'; return; } edit(s => { delete s.clips[k]; }); }, 'quiet sm')));
-    if (!adv && sel.tr === 'kor') { const T = text(); R.append(el('div', { class: 'row' },
-      el('label', {}, 'Linje ', sel_(T.map((l, i) => [i, (i + 1) + ': ' + lineName(i, l)]), Math.min(c.li, T.length - 1), v => edit(s => { s.clips[k].li = +v; }))),
-      el('label', {}, 'Stemmer ', sel_(HARM_OPTS, c.harm, v => edit(s => { s.clips[k].harm = v; }))))); }
     // rullen eller griden først, så den er synlig på telefonen; klippets innstillinger under, sammenfoldet på smale skjermer
     if (sel.tr === 'tr') vDrums(R, c, k); else vRoll(R, c, k);
     const O = el('details', { class: 'opts', open: innerWidth >= 700 || openOpts }, el('summary', {}, 'Klippets innstillinger'));
@@ -4983,6 +5184,19 @@ const STUDIO_ENGINE = (() => {
       el('div', { class: 'row' }, el('span', { class: 'hint' }, 'Variasjon gjentas hver'), sel_([1, 2, 4, 8].map(n => [n, n + '. runde']), c.dvL, v => edit(s => { s.clips[k].dvL = +v; }, { quiet: true })),
         el('button', { type: 'button', class: 'sm ' + (c.dvR ? 'on' : 'quiet'), onclick: () => edit(s => { s.clips[k].dvR = s.clips[k].dvR ? 0 : 1; }) }, 'Lås rytme'),
         sel.tr !== 'tr' ? el('button', { type: 'button', class: 'sm ' + (c.dvP ? 'on' : 'quiet'), onclick: () => edit(s => { s.clips[k].dvP = s.clips[k].dvP ? 0 : 1; }) }, 'Lås tone') : null));
+  }
+  const LEN_OPTS = [[16, '1 takt'], [32, '2 takter'], [48, '3 takter'], [64, '4 takter']];
+  function setLen(k, n) { edit(s => { const x = s.clips[k]; if (x.rows) { for (const d of M.DRUMS) x.rows[d] = (x.rows[d].repeat(Math.ceil(n / x.len))).slice(0, n); } else x.notes = x.notes.filter(q => q.s < n).map(q => ({ ...q, d: Math.min(q.d, n - q.s) })); x.len = n; page = 0; }); }
+  function openClipMenu(k) {
+    const [tr, x] = k.split(':'), sc = +x;
+    openSheet(M.TRACK_NAMES[tr] + ' i ' + st.scenes[sc].name, S => {
+      const c = st.clips[k]; if (!c) return closeSheet();
+      S.append(el('div', { class: 'row' }, el('label', {}, 'Lengde', sel_(LEN_OPTS, c.len, v => { setLen(k, +v); closeSheet(); }))));
+      S.append(el('div', { class: 'row' },
+        btn(c.off ? 'Slå på i delen' : 'Slå av i delen', () => { toggleTrack(tr, sc); closeSheet(); }),
+        btn('Slett klippet', e => { const b = e.currentTarget; if (b.textContent !== 'Trykk igjen for å slette') { b.textContent = 'Trykk igjen for å slette'; b.className = 'hot'; return; } edit(s => { delete s.clips[k]; }); closeSheet(); note('Klippet er slettet. Angre med ↶.'); })));
+      S.append(el('p', { class: 'hint' }, 'Låser, betingelser, variasjon og forvandlinger finnes i Pro (Meny → Visning).'));
+    });
   }
   // terningen: nytt forslag for det som ikke er låst (toner med låser beholdes)
   function dice(k) {
@@ -5215,6 +5429,7 @@ const STUDIO_ENGINE = (() => {
       if (Math.abs(dy) > 22) { const vi = clamp(Math.floor((dy + 200) / 45), 0, M.VOWELS.length - 1); if (vi !== a.v) { a.v = vi; EN.keyVowel(a.key, M.VOWELS[vi]); } } };
     keys.onpointerup = keys.onpointercancel = e => { const a = act.get(e.pointerId); if (!a) return; act.delete(e.pointerId); a.b.classList.remove('dn'); EN.keyOff(a.key); };
     R.append(keys);
+    if (adv) R.append(el('div', { class: 'row' }, btn('Fang det jeg spilte', fang, 'sm', { title: 'Gjør det du sist spilte på tangentene til et korklipp' }), el('span', { class: 'hint' }, 'De siste fire taktene du spilte, blir et korklipp.')));
     if (adv && navigator.requestMIDIAccess) R.append(el('div', { class: 'row' }, el('button', { type: 'button', class: 'sm ' + (midi ? 'on' : 'quiet'), onclick: connectMidi }, midi ? 'MIDI: ' + (midi.names || 'venter på keyboard') : 'Koble til MIDI-keyboard'), el('span', { class: 'hint' }, 'Tangentene synger teksten, hjulet for tonebøy bøyer, modulasjonshjulet former vokalen.')));
     R.append(el('h2', {}, 'Vokalflaten'), el('p', { class: 'hint' }, 'Hold fingeren på flaten mens koret synger, så synger alle vokalen under fingeren.'));
     const cv = el('canvas', { class: 'flate', 'aria-label': 'Vokalflate' }); R.append(cv);
@@ -5370,49 +5585,66 @@ const STUDIO_ENGINE = (() => {
   // ── menyen: ny idé, start på nytt, toneart, lagre og del, visning, måling
   function openMenu() {
     openSheet('Meny', S => {
-      S.append(el('div', { class: 'row' }, btn('Ny idé fra teksten …', () => openIdea(false), 'primary'),
-        btn('Start på nytt (tomt)', e => { const b = e.currentTarget; if (b.textContent !== 'Sikker? Trykk igjen') { b.textContent = 'Sikker? Trykk igjen'; return; } hist.push(st); if (E.ready) EN.stop(); restore(M.blank()); sel = { tr: 'kor', sc: 0 }; closeSheet(); view = 'matrise'; render(); note('Studioet er tomt. Trykk to ganger i en rute for å lage et klipp, eller angre med ↶.'); }, 'quiet')));
+      S.append(el('div', { class: 'group' },
+        btn('Lag en loop av teksten …', () => openIdea(false), 'primary'),
+        btn('Start på nytt med tomt studio', e => { const b = e.currentTarget; if (b.textContent !== 'Trykk igjen for å tømme') { b.textContent = 'Trykk igjen for å tømme'; b.className = 'hot'; return; } hist.push(st); if (E.ready) EN.stop(); restore(M.blank()); sel = { tr: 'kor', sc: 0 }; closeSheet(); view = 'matrise'; render(); note('Studioet er tomt. Legg til et spor, eller angre med ↶.'); })));
       S.append(el('h3', {}, 'Toneart og tempo'), el('div', { class: 'row' },
-        el('label', {}, 'Grunntone ', sel_(NOTE.map((n, i) => [i, n]), st.root, v => edit(s => { s.root = +v; }))),
-        el('label', {}, 'Skala ', sel_(Object.keys(M.SCALES).map(k => [k, M.SCALE_NAMES[k]]), st.scale, v => edit(s => { s.scale = v; }))),
-        btn(st.bpm + ' bpm …', openTempo, 'quiet sm')));
+        el('label', {}, 'Grunntone', sel_(NOTE.map((n, i) => [i, n]), st.root, v => edit(s => { s.root = +v; }), 'sm')),
+        el('label', {}, 'Skala', sel_(Object.keys(M.SCALES).map(k => [k, M.SCALE_NAMES[k]]), st.scale, v => edit(s => { s.scale = v; }), 'sm')),
+        btn(st.bpm + ' bpm …', openTempo, 'sm')));
       S.append(el('h3', {}, 'Lagre og del'), el('div', { class: 'row' },
-        btn('Lagre lydfil (WAV)', exportWav, 'quiet sm'),
-        CORE.link && /^https?:$/.test(location.protocol) ? btn('Kopier lenke', copyLink, 'quiet sm') : null,
-        adv ? btn('Stems (zip)', exportStems, 'quiet sm') : null, adv ? btn('MIDI', exportMidi, 'quiet sm') : null, adv ? btn('Prosjektfil', exportProj, 'quiet sm') : null,
-        adv ? el('label', { class: 'quiet', style: 'cursor:pointer;border:1px solid var(--line);padding:5px 8px;font-size:11px;color:var(--ink)' }, 'Åpne prosjektfil', el('input', { type: 'file', accept: '.json,.sluproj,application/json', hidden: true, onchange: e => importProj(e.target.files[0]) })) : null),
-        el('p', { class: 'hint', id: 'stuMenuMsg', 'aria-live': 'polite' }, ''));
-      S.append(el('h3', {}, 'Visning'), el('div', { class: 'row' },
-        el('button', { type: 'button', class: 'sm ' + (adv ? 'quiet' : 'on'), onclick: () => { setAdv(false); closeSheet(); } }, 'Enkel'),
-        el('button', { type: 'button', class: 'sm ' + (adv ? 'on' : 'quiet'), onclick: () => { setAdv(true); closeSheet(); } }, 'Avansert')),
-        el('p', { class: 'hint' }, adv ? 'Avansert viser alle verktøyene: låser, betingelser, modulatorer, sang, opptak og mer.' : 'Enkel viser det viktigste. Avansert gir alle verktøyene.'));
+        btn('Lydfil (WAV)', exportWav, 'sm'),
+        CORE.link && /^https?:$/.test(location.protocol) ? btn('Kopier lenke', copyLink, 'sm') : null,
+        adv ? btn('Stems (zip)', exportStems, 'sm') : null, adv ? btn('MIDI', exportMidi, 'sm') : null, adv ? btn('Prosjektfil', exportProj, 'sm') : null,
+        adv ? el('label', { style: 'cursor:pointer;background:var(--f1);border-radius:9px;padding:7px 11px;font-size:14px;color:var(--ink);min-height:36px;box-sizing:border-box' }, 'Åpne prosjektfil', el('input', { type: 'file', accept: '.json,.sluproj,application/json', hidden: true, onchange: e => importProj(e.target.files[0]) })) : null));
+      S.append(el('h3', {}, 'Visning'), el('div', { class: 'seg' },
+        el('button', { type: 'button', class: adv ? '' : 'on', onclick: () => { setAdv(false); closeSheet(); } }, 'Light'),
+        el('button', { type: 'button', class: adv ? 'on' : '', onclick: () => { setAdv(true); closeSheet(); } }, 'Pro')),
+        el('p', { class: 'hint' }, adv ? 'Pro viser alle verktøyene: matrisen, låser og betingelser, stemmer og miks, modulatorer, sang, opptak og MIDI.' : 'Light viser det du trenger for å lage en loop. Pro gir alle verktøyene, og prosjektet er det samme.'));
       if (adv) { S.append(el('h3', {}, 'Lyden'), el('p', { class: 'hint' }, E.ready ? `${E.ctx.sampleRate} Hz · buffer ${Math.round((E.ctx.baseLatency || 0) * 1000)} ms · utgang ${Math.round((E.ctx.outputLatency || 0) * 1000)} ms · sene hendelser ${E.sched.late}${E.wl ? ' · lydtråden ' + E.wl.late : ''}` : 'Lyden er ikke startet ennå.')); MAAL.hidden = false; S.append(MAAL); }
     });
   }
-  async function copyLink() { const u = await CORE.link(); if (u.length > 30000) return note('Prosjektet er for stort for en lenke. Lagre en prosjektfil i stedet (Avansert).'); try { await navigator.clipboard.writeText(u); note('Lenken er kopiert. Den åpner både teksten og studioet.'); } catch (e) { try { prompt('Kopier lenken:', u); } catch (e2) {} } }
+  async function copyLink() { const u = await CORE.link(); if (u.length > 30000) return note('Prosjektet er for stort for en lenke. Lagre en prosjektfil i stedet (Pro).'); try { await navigator.clipboard.writeText(u); note('Lenken er kopiert. Den åpner både teksten og studioet.'); } catch (e) { try { prompt('Kopier lenken:', u); } catch (e2) {} } }
 
-  // ── lyd (Enkel): et forvalg per stemme, korstramhet og nivå per spor
+  // ── lyd (Light): én korklang for hele koret (eller per stemme), samstemt ↔ levende og nivå per spor
   function vSound(R) {
-    const own = ownPresets();
-    R.append(el('h2', {}, 'Stemmene'));
-    const box = el('div', { style: 'display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center' });
-    ['Sopran', 'Alt', 'Tenor', 'Bass'].forEach((nm, p) => { const cur = st.presets[p] || '';
-      box.append(el('span', { style: 'font-size:12px;color:var(--ink)' }, nm), sel_([['', cur && !M.PRESETS[cur] && !own[cur] ? 'Egen innstilling' : '–'], ...Object.keys(M.PRESETS).map(k => [k, k]), ...Object.keys(own).map(k => ['★' + k, '★ ' + k])], own[cur] && !M.PRESETS[cur] ? '★' + cur : M.PRESETS[cur] ? cur : '', v => { if (!v) return; const mine = v[0] === '★', n2 = mine ? v.slice(1) : v, P = mine ? own[n2] : M.PRESETS[v]; if (!P) return; edit(s => { Object.assign(s.voices[p], P); s.presets[p] = n2; }); if (E.ready) EN.swapVoice(st, p); }, 'sm')); });
-    R.append(box, el('div', { class: 'row' }, btn('Samme for alle', () => { const v = st.presets[0]; const P = M.PRESETS[v] || own[v]; if (!P) return note('Velg et forvalg for sopranen først.'); edit(s => { for (let p = 1; p < 4; p++) { Object.assign(s.voices[p], P); s.presets[p] = v; } }); if (E.ready) for (let p = 1; p < 4; p++) EN.swapVoice(st, p); }, 'quiet sm')));
-    R.append(el('div', { class: 'kv' }, ...slider('Samstemt ↔ levende', st.tight, 0, 1, .05, (s, v) => { s.tight = v; }, v => v < .25 ? 'samstemt' : v < .6 ? 'kor' : 'levende')));
+    const own = ownPresets(), cur = st.presets.map(p => p || ''), same = cur.every(p => p === cur[0]) && cur[0];
+    const optsP = [...Object.keys(M.PRESETS).map(k => [k, k]), ...Object.keys(own).map(k => ['★' + k, '★ ' + k])];
+    const valOf = p => own[p] && !M.PRESETS[p] ? '★' + p : M.PRESETS[p] ? p : '';
+    const apply = (v, voices) => { if (!v) return; const mine = v[0] === '★', n2 = mine ? v.slice(1) : v, P = mine ? own[n2] : M.PRESETS[v]; if (!P) return; edit(s => { for (const p of voices) { Object.assign(s.voices[p], P); s.presets[p] = n2; } }); if (E.ready) for (const p of voices) EN.swapVoice(st, p); };
+    R.append(el('h2', {}, 'Korklang'));
+    const g = el('div', { class: 'group' });
+    g.append(el('label', {}, 'Hele koret', sel_([['', same ? '–' : 'Ulik per stemme'], ...optsP], same ? valOf(same) : '', v => apply(v, [0, 1, 2, 3]))));
+    g.append(el('div', { class: 'kv' }, ...slider('Samstemt ↔ levende', st.tight, 0, 1, .05, (s, v) => { s.tight = v; }, v => v < .25 ? 'samstemt' : v < .6 ? 'kor' : 'levende')));
+    const per = el('details', { open: !same }, el('summary', { class: 'hint', style: 'cursor:pointer' }, 'Velg per stemme'));
+    const box = el('div', { style: 'display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;margin-top:10px' });
+    ['Sopran', 'Alt', 'Tenor', 'Bass'].forEach((nm, p) => box.append(el('span', { style: 'font-size:14px' }, nm), sel_([['', cur[p] && !valOf(cur[p]) ? 'Egen innstilling' : '–'], ...optsP], valOf(cur[p]), v => apply(v, [p]), 'sm')));
+    per.append(box); g.append(per); R.append(g);
     R.append(el('h2', {}, 'Nivå'));
-    const kv = el('div', { class: 'kv' });
+    const kv = el('div', { class: 'kv group' });
     for (const k of M.TRACKS) { if (!Object.keys(st.clips).some(c => c.startsWith(k + ':')) && k !== 'kor') continue; kv.append(...slider(M.TRACK_NAMES[k], st.mix[k].lvl, 0, 1.5, .01, (x, v) => { x.mix[k].lvl = v; x.mix[k].mute = v === 0; }, v => v === 0 ? 'av' : pct(v))); }
-    R.append(kv, el('p', { class: 'hint' }, 'Flere innstillinger for stemmer og miks finnes under Avansert i menyen (☰).'));
+    R.append(kv, el('p', { class: 'hint' }, 'Hver stemmes klang, miks, rom og ekko, modulatorer og syrefilteret finnes i Pro (Meny → Visning).'));
   }
 
   // ── posisjon og hva som spiller, tegnet hver skjermoppdatering mens studioet er åpent
   function frame() {
     requestAnimationFrame(frame);
     if ($('studio').hidden || !st) return;
-    const w = EN.where(), pos = $('stuPos');
-    if (pos) { const t = w ? `${w.bar + 1}.${Math.floor(w.beat) + 1}` : E.playing ? '…' : '–', sc = w && st.scenes[w.scene] ? st.scenes[w.scene].name : ''; if (pos.firstChild.nodeValue !== t) pos.firstChild.nodeValue = t; const sm = pos.lastChild; if (sm.textContent !== sc) sm.textContent = sc; }
-    if (view === 'matrise') {
+    const w = E.playing ? EN.where() : null, pos = $('stuPos');
+    if (pos) { const S = w && st.scenes[w.scene], S0 = st.scenes[sel.sc];
+      const a = S ? S.name : E.playing ? '…' : S0 ? S0.name : '', b = S ? `takt ${(w.sceneBar || 0) % S.bars + 1} · ${Math.floor(w.beat) + 1}` : E.playing ? '' : 'klar';
+      if (pos.firstChild.textContent !== a) pos.firstChild.textContent = a; if (pos.lastChild.textContent !== b) pos.lastChild.textContent = b; }
+    // Light: det du ser, er det som spiller – når loopen går videre til neste del, følger visningen med
+    if (!adv && w && w.scene >= 0 && w.scene !== followSc) { followSc = w.scene; if (w.scene !== sel.sc && view === 'matrise' && $('stuSheet').hidden) { sel.sc = w.scene; render(); } }
+    if (view === 'matrise' && !adv) {
+      const p = E.ready ? E.player : null;
+      for (const b of document.querySelectorAll('#stuBody .part[data-sc]')) { const sc = +b.dataset.sc, S = st.scenes[sc], on = !!(w && w.scene === sc);
+        b.classList.toggle('play', on); b.classList.toggle('q', !!(p && p.qScene === sc));
+        b.querySelector('.prog').style.width = on && S ? Math.round((((w.sceneBar || 0) % S.bars) * 4 + w.beat) / (S.bars * 4) * 100) + '%' : '0'; }
+      for (const r of document.querySelectorAll('#stuBody .trow[data-k]')) { const [tr, x] = r.dataset.k.split(':'), c = st.clips[r.dataset.k], on = !!(w && c && w.clips[tr] && w.clips[tr].sc === +x);
+        r.lastChild.style.width = on ? Math.round(((w.clips[tr].barInClip * 4 + w.beat) / (c.len / 4)) * 100) + '%' : '0'; }
+    }
+    if (view === 'matrise' && adv) {
       const p = E.ready ? E.player : null;
       for (const b of document.querySelectorAll('#stuBody .cell')) {
         const [tr, x] = b.dataset.k.split(':'), sc = +x, on = !!(w && w.clips[tr] && w.clips[tr].sc === sc), q = !!(p && p.q[tr] === sc) || !!(p && p.qScene === sc && st.clips[b.dataset.k]);
