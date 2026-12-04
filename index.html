@@ -195,7 +195,8 @@
   label, .lab { font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: var(--dim); }
   textarea { font: inherit; font-size: 15px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 0; padding: 12px; resize: vertical; width: 100%; box-sizing: border-box; }
   .wrap .opts { display: flex; flex-wrap: wrap; gap: 10px 18px; }   /* bare Kor: studioet har egne «.opts» */
-  .wrap .opts label { display: grid; gap: 5px; }
+  .wrap .opts label { display: grid; gap: 5px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+  .wrap .opts select { min-width: 0; max-width: 100%; text-overflow: ellipsis; }   /* lange valg kortes av på smale skjermer */
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
   .hint, .phon, .how { margin: 0; font-size: 12px; color: var(--dim); }
   .hint:empty { display: none; }
@@ -223,7 +224,7 @@
   .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; border-bottom: 1px solid var(--cyan); }
   .tabs button { border-color: var(--line); border-bottom: 0; color: var(--dim); padding: 11px 16px; font-size: 12px; }
   .tabs button[aria-selected="true"] { color: var(--bg); background: var(--cyan); border-color: var(--cyan); }
-  .tab { display: grid; gap: 12px; }
+  .tab { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }   /* ingen lang linje får dytte panelet ut av smale skjermer */
   .what { margin: 0; max-width: 96ch; font-size: 13px; color: var(--ink); }
   .minor, details.minor > summary { margin: 0; font-size: 11px; color: var(--dim); }
   details.minor > summary { cursor: pointer; }
@@ -257,7 +258,8 @@
   .arow .sq:first-of-type { margin-left: auto; }
   #fxCv { height: 232px; background: var(--bg); border: 1px solid var(--line); cursor: crosshair; touch-action: none; }
   .sub2 { margin: 8px 0 0; font-size: 11px; font-weight: 500; letter-spacing: .26em; text-transform: uppercase; color: var(--amber); }
-  .inl { display: inline-flex; align-items: center; gap: 8px; }
+  .inl { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+  .inl > input { min-width: 0; flex: 1 1 auto; }
   .pname { flex: 1; color: var(--ink); font-size: 13px; overflow-wrap: anywhere; }
   .filebtn { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line); color: var(--ink); letter-spacing: .18em; font-size: 12px; }
   .filebtn input { font: inherit; font-size: 11px; color: var(--dim); max-width: 230px; letter-spacing: 0; text-transform: none; }
@@ -458,6 +460,14 @@
   .top h1.brand button[aria-pressed="true"], .studio .top h1.brand button[aria-pressed="true"] { color: var(--cyan); border-bottom-color: var(--cyan); cursor: default; }
   .top h1.brand button:focus-visible { outline: 1px solid var(--cyan); outline-offset: 3px; }
   .studio .top h1.brand { font-size: 14px; letter-spacing: .26em; }
+  /* topplinjen skal se helt lik ut i Kor og Studio: samme plass på siden, samme logo, samme versjonsnummer */
+  .studio > .top { align-self: center; width: min(1240px, calc(100vw - 16px - max(16px, env(safe-area-inset-left, 0px)) - max(16px, env(safe-area-inset-right, 0px)))); margin-top: 6px; align-items: baseline; font-family: var(--mono); font-size: 14px; line-height: 1.5; }
+  .studio .top .ver, .studio .top .ver:hover { padding: 0; min-height: 0; background: none; font-family: var(--mono); font-size: 11px; font-weight: 400; letter-spacing: 0; color: var(--dim); text-decoration: underline; }
+  .studio .top .ver:hover { color: var(--ink); }
+  .studio .top .ver.new { color: var(--green, #86ff6a); }
+  .studio #stuShare, .studio #stuMenu { align-self: center; margin-block: -1px; }
+  .studio .top .ver { order: 3; margin-left: 4px; }   /* versjonsnummeret helt til høyre, akkurat som i Kor */
+  .studio #stuShare { margin-left: auto; }
   .studio .listen-note { text-align: center; margin: 0; font-size: 12px; }
   .studio .namefield { display: grid; gap: 6px; font-size: 13px; color: var(--dim); }
   .studio .namefield input { font: inherit; font-size: 16px; color: var(--ink); background: var(--f1); border: 0; border-radius: 10px; padding: 11px 12px; outline: none; }
@@ -466,7 +476,7 @@
   .studio .listen > span { font-size: 13px; color: var(--dim); }
   .studio .listen .seg { flex: 0 1 260px; }
   .studio .listen .seg button { min-height: 32px; padding: 5px 10px; font-size: 14px; }
-  .studio .top .ver { padding: 4px 2px; white-space: nowrap; flex: none; }
+  .studio .top .ver { white-space: nowrap; flex: none; }
   .studio .top h1.brand { min-width: 0; overflow: hidden; }   /* siste utvei på svært smale skjermer: logoen kuttes, ikke menyen */
   .studio #stuShare, .studio #stuMenu { flex-shrink: 0; }
   .studio .sheet.first::before { display: none; }   /* velkomstarket kan ikke dras ned */
@@ -484,8 +494,9 @@
   .studio .keys2 .kb { font: 600 10px/1 var(--mono, ui-monospace, monospace); color: var(--dim); opacity: .8; }
   .studio .keys2 button.dn .kb { color: var(--bg); }
   .studio .syl { margin: -4px 0 10px; font-size: 15px; color: var(--cyan); min-height: 1.4em; }
-  @media (max-width: 400px) { h1.brand, .studio .top h1.brand { font-size: 13px; letter-spacing: .2em; } }
-  @media (max-width: 460px) { .studio .top { gap: 6px; } .studio #stuShare, .studio #stuMenu { width: 32px; height: 32px; } .studio .top h1.brand { font-size: clamp(10px, 3.3vw, 13px); letter-spacing: .1em; } }
+  header.top { min-height: 34px; }   /* samme høyde i Kor og Studio, så innholdet under starter på samme sted */
+  @media (max-width: 360px) { .studio .top { gap: 4px !important; } .studio #stuShare, .studio #stuMenu { width: 30px !important; height: 30px !important; } .studio .top .ver { margin-left: 2px; } }
+  @media (max-width: 460px) { header.top { min-height: 30px; } .studio .top { gap: 6px; } .studio #stuShare, .studio #stuMenu { width: 32px; height: 32px; } h1.brand, .studio .top h1.brand { font-size: clamp(10px, 3.2vw, 14px); letter-spacing: .18em; } }
   /* toppvalget (Loop/Rediger/Spill/Lyd) ligger fast øverst og må dekke det som scrolles under, ellers skinner sporvalget gjennom */
   .studio .stu-views { background: linear-gradient(var(--f1), var(--f1)), var(--bg); }
   /* forklaringen under tonerullen: samme farger og former som i rullen */
@@ -550,7 +561,7 @@
 <main class="wrap">
   <header class="top">
     <h1 class="brand"><span aria-hidden="true">SLU-</span><span class="apps" role="group" aria-label="Velg SLU-koret eller SLU-studio"><button id="modeKor" type="button" aria-pressed="true" aria-label="SLU-koret">KORET</button><i aria-hidden="true">/</i><button id="modeStu" type="button" aria-pressed="false" aria-label="SLU-studio">STUDIO</button></span></h1>
-    <button id="ver" type="button" class="link ver" data-ver="70" title="Last siden på nytt">v70</button>
+    <button id="ver" type="button" class="link ver" data-ver="71" title="Last siden på nytt">v71</button>
   </header>
   <div class="stage">
     <canvas id="stage" aria-label="Fire figurer som 3D-modeller, med røret, tungen, leppene og strupen synlig inni mens de synger. Trykk på en figur for å høre den stemmen alene, dra for å dreie modellene."></canvas>
@@ -754,7 +765,7 @@
 <section class="studio" id="studio" hidden aria-label="Studio">
   <header class="top">
     <h1 class="brand"><span aria-hidden="true">SLU-</span><span class="apps" role="group" aria-label="Velg SLU-koret eller SLU-studio"><button id="stuKor" type="button" aria-pressed="false" aria-label="SLU-koret">KORET</button><i aria-hidden="true">/</i><button id="stuSelf" type="button" aria-pressed="true" aria-label="SLU-studio">STUDIO</button></span></h1>
-    <button id="stuVer" type="button" class="link ver" title="Last siden på nytt">v70</button>
+    <button id="stuVer" type="button" class="link ver" title="Last siden på nytt">v71</button>
   </header>
   <nav class="stu-views" id="stuViews" role="tablist" aria-label="Visninger"></nav>
   <div id="stuBody"></div>
@@ -4612,7 +4623,7 @@ if (typeof module !== 'undefined') module.exports = STUDIO_SEQ;
     const vbs = [vb, $('stuVer')].filter(Boolean);   // samme tall i Kor og Studio
     const fresh = async () => { for (const b of vbs) b.textContent = 'oppdaterer …'; if (web) try { await fetch(location.pathname, { cache: 'reload' }); } catch (e) {} location.reload(); };
     for (const b of vbs) b.onclick = fresh;
-    const check = async () => { try { const t = await (await fetch(location.pathname, { cache: 'no-store' })).text(), m = t.match(/data-ver="(\d+)"/); if (m && +m[1] > mine) { vb.textContent = 'v' + mine + ' · ny versjon, trykk'; vb.classList.add('new'); if (vbs[1]) { vbs[1].textContent = '↻ ny'; vbs[1].classList.add('new'); vbs[1].title = 'v' + mine + ' kjører. Trykk for å hente ny versjon'; } } } catch (e) {} };
+    const check = async () => { try { const t = await (await fetch(location.pathname, { cache: 'no-store' })).text(), m = t.match(/data-ver="(\d+)"/); if (m && +m[1] > mine) { for (const b of vbs) { b.textContent = '↻ ny'; b.classList.add('new'); b.title = 'v' + mine + ' kjører. Trykk for å hente ny versjon'; } } } catch (e) {} };
     if (web) { setTimeout(check, 1500); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); }); }
     if (web && (navigator.standalone || matchMedia('(display-mode: standalone)').matches)) {
       const el = $('pull'); let y0 = null, d = 0;
